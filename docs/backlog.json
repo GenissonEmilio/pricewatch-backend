@@ -1,0 +1,1493 @@
+{
+  "date": "2026-11-21",
+  "team": {
+    "F1": {
+      "name": "Jośe Herbert",
+      "login": "Jose-Herbert-13",
+      "label": "herbert",
+      "reviewer": "F2"
+    },
+    "F2": {
+      "name": "Jóse Augusto",
+      "login": "Augusto-Junior12",
+      "label": "augusto",
+      "reviewer": "F1"
+    },
+    "B1": {
+      "name": "Genisson Emilio",
+      "login": "GenissonEmilio",
+      "label": "genisson",
+      "reviewer": "B2"
+    },
+    "B2": {
+      "name": "Felipe Menezes",
+      "login": "felipmz",
+      "label": "felipe",
+      "reviewer": "B1"
+    }
+  },
+  "tasks": [
+    {
+      "id": "FE-001",
+      "title": "Inicializar o app e a navegação",
+      "role": "F1",
+      "deps": [],
+      "work": "Preparar React Native com Expo e TypeScript, navegação inicial, configuração por ambiente e lockfile. Definir checks de tipos, lint e testes que possam rodar no CI.",
+      "acceptance": "Herbert e Augusto conseguem executar o app em Android a partir de instalação limpa; versões e comandos ficam registrados; há rotas para os dois domínios e configuração pública da API sem segredos.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-002",
+      "title": "Definir os fluxos do consumidor e o mapa de telas",
+      "role": "F2",
+      "deps": [],
+      "work": "Desenhar conta, catálogo, busca, produto, comparação, histórico, alertas e notificações. Incluir origem, atualização e indisponibilidade dos preços.",
+      "acceptance": "A navegação cobre o uso diário, a volta entre telas, preço desatualizado, sessão expirada e produto sem ofertas. Herbert e Augusto revisam os mesmos fluxos.",
+      "size": "P",
+      "repo": "pricewatch-frontend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-003",
+      "title": "Criar componentes e estados comuns",
+      "role": "F2",
+      "deps": [
+        "FE-001",
+        "FE-002"
+      ],
+      "work": "Implementar botão, campo, cartão, confirmação e estados de carregamento, erro e lista vazia; F1 consolida o uso compartilhado.",
+      "acceptance": "As duas frentes reutilizam os componentes; botões tratam desabilitado/carregando; campos possuem rótulos e mensagens acessíveis.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-004",
+      "title": "Criar o cliente HTTP único",
+      "role": "F1",
+      "deps": [
+        "FE-001",
+        "BE-003"
+      ],
+      "work": "Centralizar HTTP, token, timeout, erro, cancelamento e renovação de sessão. Coordenar requisições concorrentes durante refresh e limpar a sessão quando a renovação for rejeitada.",
+      "acceptance": "Telas não fazem HTTP avulso; uma renovação atende requisições simultâneas; 401 e 403 têm tratamentos diferentes; logout invalida a sessão conforme contrato; tokens não aparecem em logs.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-005",
+      "title": "Definir tipos e fixtures de desenvolvimento pelo contrato",
+      "role": "F2",
+      "deps": [
+        "FE-002",
+        "BE-003"
+      ],
+      "work": "Consolidar tipos de produto, oferta, alerta, usuário, sessão e notificação; incluir origem e datas de preço. Criar respostas simuladas só para desenvolvimento e testes.",
+      "acceptance": "Interfaces simuladas e reais coincidem. Fixtures incluem variantes distintas, erro e preço vencido. A aplicação em uso não troca uma falha da API por resultados fictícios.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-006",
+      "title": "Implementar cadastro",
+      "role": "F1",
+      "deps": [
+        "FE-003",
+        "FE-004",
+        "FE-005"
+      ],
+      "work": "Criar formulário com nome, e-mail, senha e confirmação; conectar POST /auth/register.",
+      "acceptance": "Validação apresenta erros por campo; toques repetidos não duplicam envio; e-mail já cadastrado é tratado; navegação segue a resposta contratada.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-007",
+      "title": "Implementar login, renovação de sessão e logout",
+      "role": "F1",
+      "deps": [
+        "FE-003",
+        "FE-004",
+        "FE-005"
+      ],
+      "work": "Implementar login e restauração segura da sessão no dispositivo, consultar a conta, renovar tokens e chamar o logout da API antes de remover dados locais.",
+      "acceptance": "Senha inválida não abre área privada; renovação válida preserva o uso; sessão revogada exige novo login; logout limpa dados anteriores e a navegação não reabre a conta. Falha de rede é distinguida de credencial inválida.",
+      "size": "G",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-008",
+      "title": "Implementar a home de monitoramento",
+      "role": "F1",
+      "deps": [
+        "FE-007",
+        "FE-005"
+      ],
+      "work": "Listar alertas ativos e pausados com menor oferta elegível, alvo, estado, loja, origem e última captura; atualizar ao retornar à tela.",
+      "acceptance": "Criar ou editar atualiza a home; alertas pausados são acessíveis; contadores derivam da API. Um preço antigo não é exibido como atual, e desconto observado não é tratado como compra realizada.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-009",
+      "title": "Criar e editar alertas",
+      "role": "F1",
+      "deps": [
+        "FE-003",
+        "FE-004",
+        "FE-005",
+        "FE-007"
+      ],
+      "work": "Receber productId pela navegação, consultar o produto e enviar apenas os campos aceitos para criação/edição.",
+      "acceptance": "Máscara monetária converte para centavos inteiros; alvo e duplicidade seguem o contrato; produto não encontrado é tratado; sucesso só aparece após confirmação do serviço ativo.",
+      "size": "G",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-010",
+      "title": "Pausar, reativar e excluir alertas",
+      "role": "F1",
+      "deps": [
+        "FE-008",
+        "FE-009"
+      ],
+      "work": "Implementar ações com confirmação para exclusão e atualização do estado ativo/pausado.",
+      "acceptance": "Cancelamento não altera dados; pausa e reativação seguem a regra de rearmamento da API; exclusão é confirmada; falhas não simulam sucesso e o estado permanece após nova consulta.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-011",
+      "title": "Criar notificações e conta mínima",
+      "role": "F1",
+      "deps": [
+        "FE-007",
+        "FE-005"
+      ],
+      "work": "Listar notificações persistidas com data do evento, loja e preço; persistir leitura. Exibir nome/e-mail da conta e saída. Push será conectado na FE-024.",
+      "acceptance": "Leitura e estados persistem após reabrir; nova consulta não recria mensagens; vazio/erro são tratados; não há ação de perfil sem endpoint implementado.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-012",
+      "title": "Implementar catálogo paginado",
+      "role": "F2",
+      "deps": [
+        "FE-003",
+        "FE-004",
+        "FE-005"
+      ],
+      "work": "Listar produtos por id estável, categoria e menor preço fornecido pela API; integrar carregamento de páginas.",
+      "acceptance": "Paginação não duplica produtos; troca de filtros reinicia a página; fim da lista, falha ao carregar mais e nova tentativa funcionam.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-013",
+      "title": "Implementar busca e filtros",
+      "role": "F2",
+      "deps": [
+        "FE-012"
+      ],
+      "work": "Pesquisar por texto, categoria e faixa de preço com debounce; cancelar requisições antigas ou ignorar respostas obsoletas.",
+      "acceptance": "O último texto digitado determina o resultado, mesmo com respostas fora de ordem. Limpar filtros restaura a lista; faixa invertida é rejeitada.",
+      "size": "G",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-014",
+      "title": "Comparar ofertas reais e abrir a loja de origem",
+      "role": "F2",
+      "deps": [
+        "FE-012"
+      ],
+      "work": "Consultar produto e ofertas equivalentes; mostrar preço, moeda, loja/vendedor, disponibilidade, origem, condições conhecidas e horário de captura. Abrir o endereço validado da oferta.",
+      "acceptance": "Produto e oferta têm ids distintos; apenas variantes equivalentes são comparadas; preço/frete são apresentados conforme os dados existentes; link ausente ou inválido não gera botão sem ação; oferta vencida fica identificada.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-015",
+      "title": "Implementar o histórico de preços",
+      "role": "F2",
+      "deps": [
+        "FE-014"
+      ],
+      "work": "Exibir capturas por período de 30/60/90 dias, com oferta/loja identificada e datas reais no eixo.",
+      "acceptance": "Trocar o período altera a consulta ou o filtro documentado. Sem histórico mostra mensagem; um ponto é mostrado sem curva inventada; séries de lojas não são ligadas como uma única série.",
+      "size": "G",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-016",
+      "title": "Conectar produto ao formulário de alerta",
+      "role": "F2",
+      "deps": [
+        "FE-001",
+        "FE-014",
+        "FE-005"
+      ],
+      "work": "Adicionar ação Monitorar que navega para a tela de F1 usando somente productId; combinar o retorno ao fluxo anterior.",
+      "acceptance": "O alerta recebe o produto correto; trocar a loja mais barata não muda a identidade do produto. O fluxo usa fixture enquanto FE-009 não estiver disponível.",
+      "size": "P",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-017",
+      "title": "Tratar ausência de dados e validade dos preços",
+      "role": "F2",
+      "deps": [
+        "FE-012",
+        "FE-013",
+        "FE-014",
+        "FE-015"
+      ],
+      "work": "Concluir estados de erro, vazio, atualização e preço vencido; mostrar fonte e data da captura. Não indicar monitoramento instantâneo quando o provedor usa atualização periódica.",
+      "acceptance": "Falha permite nova tentativa sem substituir preço por fixture. Disponibilidade e validade seguem a API; ausência de histórico não desenha curva falsa; frequência de atualização é comunicada corretamente.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-018",
+      "title": "Integrar conta e alertas com B1",
+      "role": "F1",
+      "deps": [
+        "FE-006",
+        "FE-007",
+        "FE-008",
+        "FE-009",
+        "FE-010",
+        "FE-011",
+        "BE-023"
+      ],
+      "work": "Conferir contratos de autenticação, conta, alertas e notificações e executar o fluxo com a API real.",
+      "acceptance": "Cadastro, refresh/logout, alertas e leitura funcionam com a API real e continuam corretos após nova consulta. A queda coletada automaticamente pode gerar a notificação; defeitos são registrados.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-019",
+      "title": "Integrar catálogo com B2",
+      "role": "F2",
+      "deps": [
+        "FE-012",
+        "FE-013",
+        "FE-014",
+        "FE-015",
+        "FE-016",
+        "FE-017",
+        "BE-024"
+      ],
+      "work": "Integrar filtros, paginação, detalhe, comparação, histórico e validade do preço com o backend e a fonte real homologada.",
+      "acceptance": "Busca e comparação refletem ofertas mapeadas corretamente; histórico respeita datas; atualização do coletor aparece ao recarregar. Falha externa não vira produto fictício.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-020",
+      "title": "Testar sessão e monitoramento",
+      "role": "F1",
+      "deps": [
+        "FE-007",
+        "FE-009",
+        "FE-010",
+        "FE-011"
+      ],
+      "work": "Automatizar cenários relevantes de formulários, sessão, mutações e leitura usando Jest/jest-expo e React Native Testing Library.",
+      "acceptance": "Cobrir login inválido, refresh concorrente, revogação/logout, erro ao salvar alvo e leitura persistida; testes usam dependências controladas e não exigem marketplace online.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "FE-021",
+      "title": "Testar busca e histórico",
+      "role": "F2",
+      "deps": [
+        "FE-013",
+        "FE-015",
+        "FE-016"
+      ],
+      "work": "Automatizar filtros, respostas fora de ordem, paginação e estados de histórico; registrar teste do fluxo de seleção.",
+      "acceptance": "Cobrir resposta antiga, reinício de paginação e histórico vazio/um ponto. Os testes verificam o comportamento percebido pelo usuário.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-022",
+      "title": "Revisar acessibilidade e integração completa",
+      "role": "F2",
+      "deps": [
+        "FE-018",
+        "FE-019"
+      ],
+      "work": "Consolidar revisão em dois tamanhos de tela Android; F1 revisa sua frente; executar com a dupla o roteiro completo.",
+      "acceptance": "Fluxos funcionam em dois tamanhos Android com teclado e TalkBack; carregamento e listas têm limites medidos. Preço obtido de uma fonte real chega ao histórico e ao alerta sem dados artificiais.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:augusto",
+        "papel:F2",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B2"
+    },
+    {
+      "id": "FE-023",
+      "title": "Preparar a primeira versão instalável e a operação do app",
+      "role": "F1",
+      "deps": [
+        "FE-020",
+        "FE-021",
+        "FE-022",
+        "BE-026"
+      ],
+      "work": "Documentar instalação, build, ambientes e configuração pública; validar o app instalável com a API de homologação e consolidar as verificações de liberação.",
+      "acceptance": "Outro integrante instala e usa a versão sem o computador do autor; tipos, lint e testes passam; erros e configuração por ambiente são conferidos. O guia explica limitações e como reproduzir falhas.",
+      "size": "M",
+      "repo": "pricewatch-frontend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "BE-001",
+      "title": "Inicializar a API e a configuração",
+      "role": "B1",
+      "deps": [],
+      "work": "Criar NestJS/TypeScript, módulos iniciais, prefixo /api/v1, configuração validada e GET /health.",
+      "acceptance": "B1 e B2 executam a mesma versão pelo lockfile. Ausência de configuração obrigatória impede a inicialização com mensagem clara, sem expor segredos.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-002",
+      "title": "Modelar o domínio e as relações",
+      "role": "B2",
+      "deps": [],
+      "work": "Definir produto/variante, loja, oferta, fonte, observação de preço, usuário, sessão, alerta e notificação. Planejar registros de execução do coletor e evolução de schema por migrações.",
+      "acceptance": "Identidade de produto é estável; moeda, URL e procedência não são perdidas. Relações, índices, precisão monetária, ciclo do alerta e retenção dos dados ficam definidos sem agrupar variantes apenas pelo nome.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-003",
+      "title": "Fechar o contrato com o frontend",
+      "role": "B1",
+      "deps": [],
+      "work": "Consolidar contrato OpenAPI e exemplos: autenticação/refresh/logout, filtros, paginação, validade e origem dos preços, ciclo do alerta, erros e contratos entre coleta e persistência. B2 descreve catálogo e fontes; F1/F2 revisam.",
+      "acceptance": "Campos e métodos permitem desenvolvimento paralelo. Política de preços/frete, expiração, rearmamento do alerta e acesso ao provedor têm decisões registradas. O contrato cobre a fonte real e a execução periódica do coletor.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-004",
+      "title": "Versionar PostgreSQL e preparar dados de teste isolados",
+      "role": "B2",
+      "deps": [
+        "BE-002"
+      ],
+      "work": "Preparar ambiente local, migrações PostgreSQL e fixtures determinísticas exclusivamente para desenvolvimento/testes. Separar inicialização de produção e criação controlada de administrador.",
+      "acceptance": "Banco vazio e atualização preservando dados são verificáveis; seed não duplica registros; produção não recebe usuários ou ofertas de teste. Não há reinicialização destrutiva como rotina de atualização.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-005",
+      "title": "Padronizar DTOs e tratamento de erros",
+      "role": "B1",
+      "deps": [
+        "BE-001",
+        "BE-003"
+      ],
+      "work": "Configurar ValidationPipe, DTOs de classes, conversões explícitas e filtro global de exceções; documentar limites de entrada.",
+      "acceptance": "UUID, centavos, limites, campos desconhecidos e booleanos inválidos retornam 400 padronizado. Conflitos e falhas internas não vazam SQL, senha ou token.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-006",
+      "title": "Disponibilizar Prisma e acesso transacional",
+      "role": "B2",
+      "deps": [
+        "BE-001",
+        "BE-002",
+        "BE-004"
+      ],
+      "work": "Criar PrismaModule, conexão compartilhada, encerramento e convenção para passar o cliente da transação aos serviços.",
+      "acceptance": "Services usam a versão de Prisma fixada. Operações internas compartilham a mesma transação; B1 acessa seus modelos sem editar schema ou abrir outra conexão.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-007",
+      "title": "Implementar cadastro seguro",
+      "role": "B1",
+      "deps": [
+        "BE-005",
+        "BE-006"
+      ],
+      "work": "Normalizar e-mail, validar dados, gerar hash da senha e criar usuário comum; combinar resposta com F1.",
+      "acceptance": "Cadastro não aceita papel ADMIN enviado pelo cliente. E-mail normalizado é único no banco; duplicidade retorna 409 e passwordHash não aparece em respostas.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-008",
+      "title": "Implementar login, refresh e revogação de sessões",
+      "role": "B1",
+      "deps": [
+        "BE-007"
+      ],
+      "work": "Autenticar por e-mail e senha, emitir access token de duração definida e refresh token rotativo com registro seguro da sessão; expor refresh, logout e GET /users/me.",
+      "acceptance": "Senha inválida e token expirado são rejeitados; refresh não é armazenado em texto puro; reuso/revogação e requisições concorrentes têm comportamento definido e testado. Logout impede novas renovações.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-009",
+      "title": "Aplicar autenticação e permissões",
+      "role": "B1",
+      "deps": [
+        "BE-005",
+        "BE-008"
+      ],
+      "work": "Configurar guards para rotas privadas e administrativas; identificar usuário pelo token; controlar propriedade dos registros.",
+      "acceptance": "Sem token em rota privada retorna 401; consumidor em rota administrativa recebe 403; dado de outro usuário não pode ser lido, alterado ou excluído.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-010",
+      "title": "Implementar CRUD e estados dos alertas",
+      "role": "B1",
+      "deps": [
+        "BE-006",
+        "BE-009"
+      ],
+      "work": "Criar, listar, editar, pausar, reativar e excluir alerta por produto; usar o contrato de leitura de preços de B2.",
+      "acceptance": "Usuário acessa só seus alertas. Alvo é validado na API, duplicidade e pausados seguem o contrato; mudança de alvo e reativação rearmam a regra de forma explícita, sem mensagens repetidas por recarregamento.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-011",
+      "title": "Avaliar queda de preço e rearmamento dos alertas",
+      "role": "B1",
+      "deps": [
+        "BE-010"
+      ],
+      "work": "Avaliar o menor preço recente e elegível do produto, persistir o estado da condição e gerar notificação quando atingir o alvo. Definir rearme ao subir novamente, mudança do alvo ou reativação, com intervalo mínimo configurável.",
+      "acceptance": "Queda em outra loja pode atingir o alvo; oferta vencida ou variante diferente não dispara alerta. Leituras repetidas e reenvio de captura não duplicam eventos; transições e prevenção de spam são testadas.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-012",
+      "title": "Persistir e consultar notificações",
+      "role": "B1",
+      "deps": [
+        "BE-006",
+        "BE-009"
+      ],
+      "work": "Implementar listagem do usuário e marcação de leitura; guardar evento, preço, produto/loja e readAt.",
+      "acceptance": "Leitura permanece após nova consulta. A data é a do evento, não a criação do alerta. A API consulta registros persistidos e não recria mensagens a cada GET.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-013",
+      "title": "Implementar catálogo, busca e paginação",
+      "role": "B2",
+      "deps": [
+        "BE-005",
+        "BE-006"
+      ],
+      "work": "Consultar produtos por texto/categoria, calcular menor preço elegível e aplicar faixa de preço e paginação no banco.",
+      "acceptance": "Faixa de preço considera o menor preço do produto; ordenação por preço e id é estável. Total conta produtos, não ofertas, e consultas são parametrizadas.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-014",
+      "title": "Implementar categorias, detalhe e ofertas",
+      "role": "B2",
+      "deps": [
+        "BE-013"
+      ],
+      "work": "Expor categorias, produto/variante e ofertas por loja/vendedor com moeda, URL validada, disponibilidade, origem, observedAt e estado de validade; exportar leitura de preço elegível para B1.",
+      "acceptance": "A oferta mais barata pode mudar sem mudar productId. Não usar a marca como loja. Produto sem oferta válida é distinguido de id inexistente; valores sem conversão não misturam moedas.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-015",
+      "title": "Implementar histórico por período e loja",
+      "role": "B2",
+      "deps": [
+        "BE-006",
+        "BE-014"
+      ],
+      "work": "Consultar capturas reais em 30/60/90 dias, identificando oferta, loja, preço e observedAt.",
+      "acceptance": "Resposta permite séries separadas ou filtro por oferta, fechado com F2. Não inventa pontos; respeita janela temporal, ordenação e UTC.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-016",
+      "title": "Registrar capturas idempotentes e permitir reprocessamento administrativo",
+      "role": "B2",
+      "deps": [
+        "BE-005",
+        "BE-006",
+        "BE-009",
+        "BE-014"
+      ],
+      "work": "Disponibilizar a gravação de observações de preço para o coletor e para reprocessamento administrativo controlado. Manter preço, moeda, fonte, data e chave de idempotência.",
+      "acceptance": "Observação guarda o preço efetivamente capturado; reenvio não duplica histórico. Escrita manual é ferramenta de suporte, não o único fluxo de preços; consumidor não pode fabricar captura.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-017",
+      "title": "Integrar captura, alerta e notificação",
+      "role": "B2",
+      "deps": [
+        "BE-011",
+        "BE-016"
+      ],
+      "work": "Criar PriceCaptureModule que coordena preço/histórico e o serviço de alertas de B1 numa transação curta.",
+      "acceptance": "Ou todas as gravações confirmam ou todas revertem. Concorrência é controlada por produto; nenhuma chamada HTTP externa fica dentro da transação.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-018",
+      "title": "Revisar integridade, índices e evolução dos dados",
+      "role": "B2",
+      "deps": [
+        "BE-004",
+        "BE-013",
+        "BE-015"
+      ],
+      "work": "Manter migrações, índices e políticas de retenção/arquivamento coerentes com catálogo e histórico. Analisar consultas e documentar atualização e restauração do banco.",
+      "acceptance": "Consulta paginada e histórico têm plano e limites verificados; alteração de schema preserva dados existentes. Índices e restrições atendem os acessos reais, sem SQL acadêmico duplicado divergindo das migrações.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fluxo",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fluxo",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-019",
+      "title": "Testar regras de conta e monitoramento",
+      "role": "B1",
+      "deps": [
+        "BE-007",
+        "BE-008",
+        "BE-009",
+        "BE-010",
+        "BE-011",
+        "BE-012"
+      ],
+      "work": "Criar testes unitários de autenticação, alvo, estado, propriedade e deduplicação.",
+      "acceptance": "Cobrir credenciais e refresh/revogação, tentativa de elevar papel, propriedade dos registros, alvo, pausa, rearme e prevenção de spam. Testes não precisam de serviços externos disponíveis.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-020",
+      "title": "Testar consultas e histórico",
+      "role": "B2",
+      "deps": [
+        "BE-013",
+        "BE-014",
+        "BE-015"
+      ],
+      "work": "Testar filtros, contagem, preço mínimo, variantes, ordenação e períodos.",
+      "acceptance": "Validar resultados esperados com três lojas; captura antiga não entra em 30 dias; oferta de outra variante não altera o menor preço.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-021",
+      "title": "Validar rotas privadas com PostgreSQL",
+      "role": "B1",
+      "deps": [
+        "BE-004",
+        "BE-019"
+      ],
+      "work": "Executar integração HTTP com guards, DTOs e PostgreSQL em banco de teste.",
+      "acceptance": "Cadastro/login/refresh/logout, isolamento entre usuários, estados dos alertas e leitura persistida passam usando PostgreSQL de teste sem substituir o banco por stubs.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-022",
+      "title": "Validar transações, repetição e concorrência",
+      "role": "B2",
+      "deps": [
+        "BE-004",
+        "BE-017",
+        "BE-020"
+      ],
+      "work": "Testar rollback induzido, duas capturas concorrentes e repetição da mesma chave.",
+      "acceptance": "Falha de persistência reverte a operação inteira; captura repetida não duplica histórico ou eventos. Capturas concorrentes e alterações de alertas mantêm a regra consistente.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-023",
+      "title": "Integrar as telas de F1",
+      "role": "B1",
+      "deps": [
+        "BE-012",
+        "BE-021",
+        "FE-007",
+        "FE-009",
+        "FE-011"
+      ],
+      "work": "Integrar com Herbert os endpoints de cadastro, sessão, alertas e notificações, usando as regras e o formato efetivos do contrato.",
+      "acceptance": "Conta, renovação/logout, mutações de alerta e leitura persistida funcionam com React Native. Erros de autenticação, conflito e disponibilidade têm tratamento verificável.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-024",
+      "title": "Integrar as telas de F2",
+      "role": "B2",
+      "deps": [
+        "BE-017",
+        "BE-018",
+        "BE-020",
+        "BE-022",
+        "BE-028",
+        "BE-030",
+        "BE-031",
+        "BE-033",
+        "FE-012",
+        "FE-014",
+        "FE-015"
+      ],
+      "work": "Integrar com Augusto filtros, comparação, links, histórico, origem e atualização real das ofertas.",
+      "acceptance": "Atualização de um preço pelo coletor chega ao aplicativo; indisponibilidade da fonte preserva o último dado com seu estado correto. Nenhuma falha é escondida por preço de teste.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-025",
+      "title": "Documentar a API e preparar CI, saúde e configuração de operação",
+      "role": "B1",
+      "deps": [
+        "BE-003",
+        "BE-019",
+        "BE-021",
+        "BE-023"
+      ],
+      "work": "Consolidar README, OpenAPI, exemplos, checks do CI, configuração por ambiente, health/readiness e logs estruturados sem segredos. B2 documenta os dados e o provedor.",
+      "acceptance": "Instalação e verificações são reproduzíveis; configuração obrigatória é validada; logs identificam requisição/coleta e falhas sem tokens. A referência operacional descreve migrações e diagnóstico.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-026",
+      "title": "Validar a primeira versão operável e a atualização do banco",
+      "role": "B2",
+      "deps": [
+        "BE-004",
+        "BE-018",
+        "BE-022",
+        "BE-024",
+        "BE-025",
+        "BE-033"
+      ],
+      "work": "Verificar instalação e atualização a partir de ambiente limpo, banco persistente, coletor real configurado, rotinas de backup/restauração e fluxo integrado com o aplicativo.",
+      "acceptance": "Outro integrante executa e atualiza a versão preservando os dados; preços reais são coletados periodicamente; falhas são diagnosticáveis. O fluxo produto/oferta/histórico/alerta funciona sem intervenção manual em cada preço.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "FE-024",
+      "title": "Receber notificações push e abrir o produto correto",
+      "role": "F1",
+      "deps": [
+        "FE-011",
+        "FE-023",
+        "BE-032"
+      ],
+      "work": "Solicitar permissão de notificações no momento adequado, registrar/remover o dispositivo no backend e tratar abertura da notificação com navegação autenticada.",
+      "acceptance": "Permissão negada não quebra o uso; logout desvincula o dispositivo; toque abre o produto correto após validar a sessão. Verificar build de desenvolvimento e aparelho real, incluindo token inválido e mensagem duplicada.",
+      "size": "G",
+      "repo": "pricewatch-frontend",
+      "phase": "push",
+      "milestone": 4,
+      "priority": "P2",
+      "labels": [
+        "responsavel:herbert",
+        "papel:F1",
+        "fase:push",
+        "prioridade:P2",
+        "tipo:tarefa"
+      ],
+      "integration": "B1"
+    },
+    {
+      "id": "BE-027",
+      "title": "Validar uma fonte real de preços e suas condições de acesso",
+      "role": "B2",
+      "deps": [],
+      "work": "Investigar e validar um provedor acessível para ofertas brasileiras: autenticação, autorização de uso, moeda, identificação de vendedor/variante, paginação, limites e URLs. Registrar uma consulta mínima real com saída sanitizada.",
+      "acceptance": "Há prova de acesso e decisão de fonte com limites e credenciais necessários documentados. Se uma API não estiver disponível, avaliar outra fonte permitida; não converter bloqueio em DummyJSON ou catálogo fictício.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fundacao",
+      "milestone": 0,
+      "priority": "P0",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fundacao",
+        "prioridade:P0",
+        "tipo:pesquisa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-028",
+      "title": "Integrar o provedor real preservando origem e moeda",
+      "role": "B2",
+      "deps": [
+        "BE-027",
+        "BE-006",
+        "BE-014",
+        "BE-029"
+      ],
+      "work": "Criar um adaptador de provedor isolado, buscar ofertas autorizadas, normalizar identificadores, vendedor, moeda, URL, imagem, disponibilidade e data da observação; acionar a persistência de capturas.",
+      "acceptance": "Resultados reais mapeados chegam ao catálogo sem multiplicação de ofertas; dado sem correspondência de variante fica pendente. Falhas retornam estado explícito; credenciais permanecem no servidor e USD não é rotulado BRL.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fontes",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fontes",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-029",
+      "title": "Manter catálogo, lojas e mapeamento das variantes",
+      "role": "B2",
+      "deps": [
+        "BE-002",
+        "BE-005",
+        "BE-006",
+        "BE-009",
+        "BE-027"
+      ],
+      "work": "Preparar manutenção administrativa de produtos/variantes, lojas e vínculo de anúncios externos. Usar GTIN/EAN/modelo/atributos quando disponíveis e revisão explícita para correspondências incertas.",
+      "acceptance": "Memória, armazenamento, condição e kits diferentes não se confundem. IDs externos têm origem e unicidade; anúncio sem correspondência não é agregado só por título. Alterações preservam histórico e são restritas à administração.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fontes",
+      "milestone": 1,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fontes",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-030",
+      "title": "Atualizar ofertas periodicamente com limites e tentativas",
+      "role": "B1",
+      "deps": [
+        "BE-017",
+        "BE-028"
+      ],
+      "work": "Criar a execução agendada do coletor e o registro de suas execuções. Respeitar limites do provedor, timeout, Retry-After, backoff e retomada. Coordenar instâncias por lease/lock persistente antes de adicionar infraestrutura extra.",
+      "acceptance": "Ofertas mudam sem chamada manual por produto; duas instâncias não duplicam a mesma coleta; 429, falha parcial e indisponibilidade não causam loop sem limite. Registrar última execução, erro e próxima tentativa sem segredos.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "fontes",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:fontes",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-031",
+      "title": "Aplicar validade e procedência aos preços consultados",
+      "role": "B2",
+      "deps": [
+        "BE-014",
+        "BE-028",
+        "BE-030"
+      ],
+      "work": "Definir observedAt, fetchedAt e validade por fonte; expor preço recente, vencido, indisponível e erro de coleta. Regras de alerta só consideram dados elegíveis; preço/frete e total ficam distintos quando não houver informação completa.",
+      "acceptance": "Falha mantém o histórico sem fingir atualização; a API informa a idade e a fonte do valor. Preço vencido não dispara queda nova; frete desconhecido não vira frete grátis e oferta indisponível não vence a comparação.",
+      "size": "M",
+      "repo": "pricewatch-backend",
+      "phase": "fontes",
+      "milestone": 2,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:fontes",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    },
+    {
+      "id": "BE-032",
+      "title": "Entregar push com registro de dispositivos e novas tentativas",
+      "role": "B1",
+      "deps": [
+        "BE-012",
+        "BE-026"
+      ],
+      "work": "Implementar registro e remoção de dispositivo autenticado e entrega push a partir de notificações persistidas, com fila persistida no banco/outbox, tentativas limitadas e invalidação de tokens rejeitados.",
+      "acceptance": "Permissão e dispositivo pertencem ao usuário autenticado; logout desvincula a sessão; falha de entrega não apaga a notificação interna. Reenvio não cria evento duplicado e não há promessa de entrega garantida pelo provedor.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "push",
+      "milestone": 4,
+      "priority": "P2",
+      "labels": [
+        "responsavel:genisson",
+        "papel:B1",
+        "fase:push",
+        "prioridade:P2",
+        "tipo:tarefa"
+      ],
+      "integration": "F1"
+    },
+    {
+      "id": "BE-033",
+      "title": "Testar coleta real, limites e indisponibilidade da fonte",
+      "role": "B2",
+      "deps": [
+        "BE-022",
+        "BE-028",
+        "BE-030",
+        "BE-031"
+      ],
+      "work": "Automatizar cenários do adaptador/coletor com fixtures sanitizadas e servidor HTTP controlado; executar um teste de acesso real separado, com credenciais protegidas e sem depender dele em toda suíte.",
+      "acceptance": "Cobrir 401/403/429, timeout, resposta vazia, preço inválido, moeda incompatível, variante incerta e retomada. Sucesso real não é atestado só com stub; falha nunca publica ofertas fictícias.",
+      "size": "G",
+      "repo": "pricewatch-backend",
+      "phase": "qualidade",
+      "milestone": 3,
+      "priority": "P1",
+      "labels": [
+        "responsavel:felipe",
+        "papel:B2",
+        "fase:qualidade",
+        "prioridade:P1",
+        "tipo:tarefa"
+      ],
+      "integration": "F2"
+    }
+  ],
+  "order": [
+    "FE-001",
+    "FE-002",
+    "FE-003",
+    "BE-003",
+    "FE-004",
+    "FE-005",
+    "FE-006",
+    "FE-007",
+    "FE-008",
+    "FE-009",
+    "FE-010",
+    "FE-011",
+    "FE-012",
+    "FE-013",
+    "FE-014",
+    "FE-015",
+    "FE-016",
+    "FE-017",
+    "BE-001",
+    "BE-002",
+    "BE-004",
+    "BE-006",
+    "BE-005",
+    "BE-007",
+    "BE-008",
+    "BE-009",
+    "BE-012",
+    "BE-010",
+    "BE-011",
+    "BE-019",
+    "BE-021",
+    "BE-023",
+    "FE-018",
+    "BE-013",
+    "BE-014",
+    "BE-016",
+    "BE-017",
+    "BE-015",
+    "BE-018",
+    "BE-020",
+    "BE-022",
+    "BE-027",
+    "BE-029",
+    "BE-028",
+    "BE-030",
+    "BE-031",
+    "BE-033",
+    "BE-024",
+    "FE-019",
+    "FE-020",
+    "FE-021",
+    "FE-022",
+    "BE-025",
+    "BE-026",
+    "FE-023",
+    "BE-032",
+    "FE-024"
+  ]
+}

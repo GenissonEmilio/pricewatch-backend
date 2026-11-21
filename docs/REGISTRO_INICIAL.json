@@ -1,0 +1,504 @@
+{
+  "date": "2026-11-21",
+  "repositories": {
+    "pricewatch-frontend": {
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend",
+      "visibility": "private"
+    },
+    "pricewatch-backend": {
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend",
+      "visibility": "private"
+    }
+  },
+  "issues": {
+    "FE-001": {
+      "id": 6527904203,
+      "number": 1,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/1",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-002": {
+      "id": 6527904552,
+      "number": 2,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/2",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-003": {
+      "id": 6527904873,
+      "number": 3,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/3",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "BE-003": {
+      "id": 6527905206,
+      "number": 1,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/1",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "FE-004": {
+      "id": 6527905786,
+      "number": 4,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/4",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-005": {
+      "id": 6527906310,
+      "number": 5,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/5",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-006": {
+      "id": 6527906689,
+      "number": 6,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/6",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-007": {
+      "id": 6527907143,
+      "number": 7,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/7",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-008": {
+      "id": 6527907482,
+      "number": 8,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/8",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-009": {
+      "id": 6527907865,
+      "number": 9,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/9",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-010": {
+      "id": 6527908303,
+      "number": 10,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/10",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-011": {
+      "id": 6527908688,
+      "number": 11,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/11",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-012": {
+      "id": 6527909075,
+      "number": 12,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/12",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-013": {
+      "id": 6527909506,
+      "number": 13,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/13",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-014": {
+      "id": 6527909813,
+      "number": 14,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/14",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-015": {
+      "id": 6527910168,
+      "number": 15,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/15",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-016": {
+      "id": 6527910457,
+      "number": 16,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/16",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-017": {
+      "id": 6527910803,
+      "number": 17,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/17",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "BE-001": {
+      "id": 6527911140,
+      "number": 2,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/2",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-002": {
+      "id": 6527911633,
+      "number": 3,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/3",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-004": {
+      "id": 6527911957,
+      "number": 4,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/4",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-006": {
+      "id": 6527912274,
+      "number": 5,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/5",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-005": {
+      "id": 6527912605,
+      "number": 6,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/6",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-007": {
+      "id": 6527913190,
+      "number": 7,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/7",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-008": {
+      "id": 6527913628,
+      "number": 8,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/8",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-009": {
+      "id": 6527914158,
+      "number": 9,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/9",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-012": {
+      "id": 6527914645,
+      "number": 10,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/10",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-010": {
+      "id": 6527915217,
+      "number": 11,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/11",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-011": {
+      "id": 6527915703,
+      "number": 12,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/12",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-019": {
+      "id": 6527916243,
+      "number": 13,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/13",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-021": {
+      "id": 6527916824,
+      "number": 14,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/14",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-023": {
+      "id": 6527917257,
+      "number": 15,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/15",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "FE-018": {
+      "id": 6527917777,
+      "number": 18,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/18",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "BE-013": {
+      "id": 6527918117,
+      "number": 16,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/16",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-014": {
+      "id": 6527918432,
+      "number": 17,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/17",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-016": {
+      "id": 6527918747,
+      "number": 18,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/18",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-017": {
+      "id": 6527919123,
+      "number": 19,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/19",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-015": {
+      "id": 6527919533,
+      "number": 20,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/20",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-018": {
+      "id": 6527919931,
+      "number": 21,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/21",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-020": {
+      "id": 6527920268,
+      "number": 22,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/22",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-022": {
+      "id": 6527920610,
+      "number": 23,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/23",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-027": {
+      "id": 6527920945,
+      "number": 24,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/24",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-029": {
+      "id": 6527921316,
+      "number": 25,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/25",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-028": {
+      "id": 6527921693,
+      "number": 26,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/26",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-030": {
+      "id": 6527922120,
+      "number": 27,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/27",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-031": {
+      "id": 6527922724,
+      "number": 28,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/28",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-033": {
+      "id": 6527923104,
+      "number": 29,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/29",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "BE-024": {
+      "id": 6527923446,
+      "number": 30,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/30",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "FE-019": {
+      "id": 6527923790,
+      "number": 19,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/19",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-020": {
+      "id": 6527924113,
+      "number": 20,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/20",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "FE-021": {
+      "id": 6527924451,
+      "number": 21,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/21",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "FE-022": {
+      "id": 6527924828,
+      "number": 22,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/22",
+      "repo": "pricewatch-frontend",
+      "role": "F2",
+      "assignees": []
+    },
+    "BE-025": {
+      "id": 6527925172,
+      "number": 31,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/31",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "BE-026": {
+      "id": 6527925714,
+      "number": 32,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/32",
+      "repo": "pricewatch-backend",
+      "role": "B2",
+      "assignees": []
+    },
+    "FE-023": {
+      "id": 6527926184,
+      "number": 23,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/23",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    },
+    "BE-032": {
+      "id": 6527926484,
+      "number": 33,
+      "url": "https://github.com/GenissonEmilio/pricewatch-backend/issues/33",
+      "repo": "pricewatch-backend",
+      "role": "B1",
+      "assignees": [
+        "GenissonEmilio"
+      ]
+    },
+    "FE-024": {
+      "id": 6527927079,
+      "number": 24,
+      "url": "https://github.com/GenissonEmilio/pricewatch-frontend/issues/24",
+      "repo": "pricewatch-frontend",
+      "role": "F1",
+      "assignees": []
+    }
+  },
+  "native_dependencies": 155,
+  "invitations_sent": false,
+  "status": "Organização inicial; aplicação e API serão implementadas pelas issues."
+}
