@@ -43,7 +43,7 @@ O React Native nativo não depende de CORS. No Android Emulator, a URL costuma s
 java -jar target/pricewatch-api-0.0.1-SNAPSHOT.jar
 ```
 
-`verify` compila, executa testes de configuração e HTTP e testa a recusa de configuração inválida pelo JAR real. Os testes usam configuração própria, sem `.env`, sem banco e sem provedor de preços. O CI executa o mesmo comando com até dois processadores visíveis e um fork de testes.
+`verify` compila, executa testes de configuração, DTOs e HTTP e testa a recusa de configuração inválida pelo JAR real. Os testes usam configuração própria, sem `.env`, sem banco e sem provedor de preços. O CI executa o mesmo comando com até dois processadores visíveis e um fork de testes.
 
 Neste notebook, executar builds e testes pelo limitador:
 
@@ -71,4 +71,5 @@ Organizar novos módulos por domínio (`auth`, `catalog`, `alerts`, `notificatio
 
 - [Escopo](docs/ESCOPO.md), [backlog](docs/BACKLOG.md) e [guia de implementação](docs/GUIA_IMPLEMENTACAO.md).
 - [Contrato HTTP](docs/CONTRATO_API.md): as rotas de negócio documentadas são planejadas; esta base implementa somente saúde.
+- [Validação de DTOs e erros HTTP](docs/VALIDACAO_HTTP.md): tipos estritos, constraints, defaults suportados e integração nos próximos módulos.
 - [Como contribuir](CONTRIBUTING.md): uma branch por issue, nomes como `feat/be001-base-springboot`, PR para `main` e revisão de outro integrante.
