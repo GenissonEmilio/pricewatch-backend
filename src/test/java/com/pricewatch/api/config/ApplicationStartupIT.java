@@ -1,0 +1,108 @@
+package com.pricewatch.api.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class ApplicationStartupIT {
+    @Test
+    void packagedJarReadsDotEnvAndServesHttpWithoutADatabase() throws Exception {
+        Path directory = Path.of(System.getProperty("test.working.directory"), "valid-config").toAbsolutePath();
+        Files.createDirectories(directory);
+        Files.writeString(directory.resolve(".env"), """
+                APP_ENV=test
+                DATABASE_URL=jdbc:postgresql://localhost:5432/pricewatch_test
+                PORT=0
+                HOST=127.0.0.1
+                CORS_ORIGINS=
+                """);
+        Path log = directory.resolve("application.log");
+        var builder = new ProcessBuilder(javaCommand())
+                .directory(directory.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
+        isolateEnvironment(builder);
+        Process process = builder.start();
+        try (var client = HttpClient.newHttpClient()) {
+            var portPattern = Pattern.compile("Tomcat started on port (\\d+)");
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+            int port = 0;
+            while (System.nanoTime() < deadline && process.isAlive()) {
+                var match = portPattern.matcher(Files.readString(log));
+                if (match.find()) {
+                    port = Integer.parseInt(match.group(1));
+                    break;
+                }
+                Thread.sleep(100);
+            }
+            assertThat(port).as("HTTP port from packaged JAR log").isPositive();
+            URI uri = URI.create("http://127.0.0.1:" + port + "/api/v1/health");
+            var response = client.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.body()).isEqualTo("{\"data\":{\"status\":\"ok\"}}");
+            var preflight = client.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5))
+                    .header("Origin", "https://unexpected.example")
+                    .header("Access-Control-Request-Method", "GET")
+                    .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(preflight.statusCode()).isEqualTo(403);
+        } finally {
+            process.destroy();
+            if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                process.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "invalid-uri", "unresolved-placeholder"})
+    void packagedJarFailsBeforeServingAndDoesNotPrintCredentials(String scenario) throws Exception {
+        Path directory = Path.of(System.getProperty("test.working.directory")).toAbsolutePath();
+        Files.createDirectories(directory);
+        Path log = directory.resolve(scenario + ".log");
+        var command = new ArrayList<>(javaCommand());
+        command.addAll(List.of("--spring.config.import=", "--APP_ENV=test"));
+        if (scenario.equals("invalid-uri")) {
+            command.add("--DATABASE_URL=jdbc:postgresql://user:FAKE_SECRET@[bad/pricewatch");
+        } else if (scenario.equals("unresolved-placeholder")) {
+            command.add("--DATABASE_URL=jdbc:postgresql://db/pricewatch?password=FAKE_SECRET&user=${PRICEWATCH_UNDEFINED_FOR_TEST}");
+        }
+        var builder = new ProcessBuilder(command).directory(directory.toFile())
+                .redirectErrorStream(true).redirectOutput(log.toFile());
+        isolateEnvironment(builder);
+        Process process = builder.start();
+        try {
+            assertThat(process.waitFor(20, TimeUnit.SECONDS)).as("JAR should stop on invalid configuration").isTrue();
+            assertThat(process.exitValue()).isNotZero();
+            assertThat(Files.readString(log)).contains("DATABASE_URL", ".env.example")
+                    .doesNotContain("FAKE_SECRET", "Tomcat started");
+        } finally {
+            if (process.isAlive()) {
+                process.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
+            }
+        }
+    }
+
+    private List<String> javaCommand() {
+        return List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Xmx256m", "-XX:ActiveProcessorCount=2", "-jar",
+                Path.of(System.getProperty("packaged.jar")).toAbsolutePath().toString());
+    }
+
+    private void isolateEnvironment(ProcessBuilder builder) {
+        builder.environment().keySet().removeIf(key -> key.startsWith("SPRING_")
+                || List.of("APP_ENV", "DATABASE_URL", "PORT", "HOST", "CORS_ORIGINS", "SERVER_PORT").contains(key));
+    }
+}

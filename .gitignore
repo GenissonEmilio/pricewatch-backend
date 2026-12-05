@@ -3,6 +3,12 @@ dist/
 build/
 .expo/
 coverage/
+target/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
 .env
 .env.*
 !.env.example
