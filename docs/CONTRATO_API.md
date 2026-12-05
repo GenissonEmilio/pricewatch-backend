@@ -47,4 +47,4 @@ npm ci --prefix tools/contract
 npm run check --prefix tools/contract
 ```
 
-A validação automatizada verifica OpenAPI, referências e exemplos de parâmetros, requisições e respostas, e cobre formas inválidas e conflitos representados no contrato. Os testes HTTP da BE-001 verificam a resposta executável de saúde. Autorizações, concorrência e rollback dependem dos testes das respectivas implementações com PostgreSQL. A consulta real via provedor pertence a BE-027/BE-033; o uso pelo app, a BE-023/BE-024.
+A validação automatizada verifica OpenAPI, referências e exemplos de parâmetros, requisições e respostas, e cobre formas inválidas e conflitos representados no contrato. Os testes HTTP da BE-001 verificam a resposta executável de saúde. Autorizações, concorrência e rollback dependem dos testes das respectivas implementações com PostgreSQL. A consulta real via provedor pertence a BE-027/BE-033; a comprovação pelo app real fica no [checklist da versão integrada](VALIDACAO_RELEASE.md). BE-023/BE-024 validam o backend por HTTP, sem depender de telas prontas.
