@@ -32,6 +32,11 @@ public class StrictHttpConfiguration implements WebMvcConfigurer {
         registry.addConverter(String.class, Boolean.class, StrictInputs::bool);
         registry.addConverter(String.class, Integer.class, StrictInputs::integer);
         registry.addConverter(String.class, Long.class, StrictInputs::longInteger);
+        // The generic ArrayToObjectConverter would otherwise discard all but the first value.
+        registry.addConverter(String[].class, UUID.class, values -> StrictInputs.uuid(StrictInputs.singleValue(values)));
+        registry.addConverter(String[].class, Boolean.class, values -> StrictInputs.bool(StrictInputs.singleValue(values)));
+        registry.addConverter(String[].class, Integer.class, values -> StrictInputs.integer(StrictInputs.singleValue(values)));
+        registry.addConverter(String[].class, Long.class, values -> StrictInputs.longInteger(StrictInputs.singleValue(values)));
     }
 
     @Bean

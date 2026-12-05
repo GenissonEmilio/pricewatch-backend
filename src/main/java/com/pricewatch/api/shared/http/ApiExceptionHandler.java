@@ -22,6 +22,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
@@ -33,8 +34,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> unexpected(Exception exception, WebRequest request) {
         // Neither log the exception nor echo its text: it can contain SQL, credentials or tokens.
-        int status = annotatedStatus(exception);
-        return response(HttpErrors.forStatus(status), new HttpHeaders(), HttpStatusCode.valueOf(status), request);
+        var failure = failureStatus(exception);
+        return response(HttpErrors.forStatus(failure.status().value()), failure.headers(), failure.status(), request);
     }
 
     @Override
@@ -65,13 +66,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return response(envelope, headers, status, request);
     }
 
-    private static int annotatedStatus(Throwable exception) {
+    private record FailureStatus(HttpStatusCode status, HttpHeaders headers) {}
+
+    private static FailureStatus failureStatus(Throwable exception) {
         var visited = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
         for (Throwable current = exception; current != null && visited.add(current); current = current.getCause()) {
+            if (current instanceof ResponseStatusException http) {
+                return new FailureStatus(http.getStatusCode(), http.getHeaders());
+            }
             var annotation = AnnotatedElementUtils.findMergedAnnotation(current.getClass(), ResponseStatus.class);
-            if (annotation != null) return annotation.code().value();
+            if (annotation != null) return new FailureStatus(annotation.code(), new HttpHeaders());
         }
-        return 500;
+        return new FailureStatus(HttpStatusCode.valueOf(500), new HttpHeaders());
     }
 
     private static String declaredRoot(String path, Object target) {

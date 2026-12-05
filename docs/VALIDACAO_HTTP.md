@@ -22,7 +22,7 @@ Serviços devem converter conflitos de domínio conhecidos para `DomainConflictE
 | Texto em JSON | Números e booleanos não viram strings automaticamente. |
 | JSON | Campos desconhecidos, inclusive aninhados, chaves duplicadas, sintaxe inválida e conteúdo após o documento são rejeitados. |
 
-Use `PageRequest` ou outro DTO tipado com `@Valid @ModelAttribute` para aplicar padrões somente aos parâmetros ausentes: `?pageSize=` é inválido e retorna 400. Para campos opcionais, `@RequestParam Optional<UUID/Boolean/Integer/Long>` também aplica os parsers estritos; ausência produz `Optional.empty()`, enquanto vazio ou texto inválido retorna 400.
+Use `PageRequest` ou outro DTO tipado com `@Valid @ModelAttribute` para aplicar padrões somente aos parâmetros ausentes: `?pageSize=` é inválido e retorna 400. Para campos opcionais, `@RequestParam Optional<UUID/Boolean/Integer/Long>` também aplica os parsers estritos; ausência produz `Optional.empty()`, enquanto vazio ou texto inválido retorna 400. Parâmetros escalares repetidos também retornam 400, mesmo quando ambos os valores seriam válidos; os conversores de arrays exigem exatamente um valor e não descartam ocorrências posteriores.
 
 **Não use `@RequestParam(defaultValue = "...")` nas novas rotas que exigem essa distinção.** O Spring substitui um valor explicitamente vazio pelo padrão antes de executar os conversores ou editores; esta camada não altera esse comportamento. O teste comparativo registra essa limitação: um parâmetro com `defaultValue="20"` aceita vazio como 20, enquanto `PageRequest` rejeita vazio. O uso suportado para defaults estritos é o DTO. A camada comum não infere limites de negócio pelo nome de um parâmetro; os próximos módulos precisam declarar as constraints e os tipos corretos.
 
@@ -34,7 +34,7 @@ Use `PageRequest` ou outro DTO tipado com `@Valid @ModelAttribute` para aplicar 
 
 `fields` só aparece quando há campos identificáveis com segurança e nunca é uma lista vazia. Erros de parsing usam mensagem geral, sem reproduzir o documento, o valor rejeitado ou o nome de uma chave desconhecida. Bean Validation usa mensagens públicas fixas, sem interpolar valores ou mensagens customizadas das constraints. O nome exposto é somente a propriedade raiz declarada no DTO: `attributes[chave]` vira `attributes` e `entries[0].label` vira `entries`. Chaves dinâmicas desaparecem por inteiro, inclusive quando contêm `]` ou pontos; caminhos sem raiz declarada viram `body`. O adaptador de Bean Validation também reduz o caminho antes de o Spring navegar pelas propriedades, evitando que uma chave com `]` seja interpretada como outro campo e transforme a entrada inválida em erro interno. O cliente decide por `code`.
 
-`ApiExceptionHandler` mantém o status e os cabeçalhos das falhas MVC, incluindo `Allow` em 405, e fornece o envelope JSON. `ApiErrorController` aplica o mesmo formato aos despachos de erro do servlet em `/error` (configurável por `spring.web.error.path`, com fallback legado `error.path`), inclusive quando o cliente pede HTML. HEAD não possui corpo. O caminho fora do contexto `/api/v1` pertence ao container e não é coberto pelo controller da aplicação.
+`ApiExceptionHandler` mantém o status e os cabeçalhos das falhas MVC, incluindo `Allow` em 405, e fornece o envelope JSON. `ApiErrorController` aplica o mesmo formato aos despachos de erro do servlet em `/error` (configurável somente por `spring.web.error.path`), inclusive quando o cliente pede HTML. HEAD não possui corpo. O caminho fora do contexto `/api/v1` pertence ao container e não é coberto pelo controller da aplicação.
 
 | HTTP | Código comum |
 | --- | --- |
@@ -45,7 +45,7 @@ Use `PageRequest` ou outro DTO tipado com `@Valid @ModelAttribute` para aplicar 
 | 413 / 429 / 503 | `PAYLOAD_TOO_LARGE` / `RATE_LIMITED` / `SERVICE_UNAVAILABLE` |
 | 500 | `INTERNAL_ERROR` |
 
-Exceções anotadas com `@ResponseStatus` preservam o status, inclusive aliases `value`/`code` e causas anotadas, mas nunca seu `reason` ou mensagem técnica. As propriedades de erro usam o prefixo `spring.web.error.*` do Boot 4.2.
+Exceções anotadas com `@ResponseStatus` preservam o status, inclusive aliases `value`/`code` e causas anotadas. Uma `ResponseStatusException` encapsulada também preserva status e cabeçalhos HTTP; nunca seu `reason` ou mensagem técnica. As propriedades de erro usam o prefixo `spring.web.error.*` do Boot 4.2.
 
 Outros erros 4xx usam `REQUEST_ERROR`; outros 5xx usam `INTERNAL_ERROR`, mantendo o status original. Exceções inesperadas viram 500 e não são copiadas nem registradas pelo advice, evitando vazamento de SQL, senha ou token em respostas ou logs da própria camada. Erros anteriores ao dispatcher e falhas de rede/container exigem tratamento próprio. A recusa CORS pré-existente acontece antes do advice e continua com a resposta padrão do Spring (403 texto); futuras cadeias de segurança/filtros precisam integrar seu próprio tratamento.
 

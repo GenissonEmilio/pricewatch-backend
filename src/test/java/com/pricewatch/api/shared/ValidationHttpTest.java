@@ -45,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -217,6 +218,29 @@ class ValidationHttpTest {
         error(get("/__validation/optional?" + query), 400, "VALIDATION_ERROR");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"offerId=" + ID + "&offerId=1-1-1-1-1",
+            "offerId=" + ID + "&offerId=" + ID, "unreadOnly=true&unreadOnly=yes",
+            "unreadOnly=true&unreadOnly=false", "limit=50&limit=1.5", "limit=50&limit=20",
+            "total=100&total=1e1", "total=100&total=200"})
+    void repeatedOptionalScalarsNeverDiscardSubsequentValues(String query) throws Exception {
+        error(get("/__validation/optional?" + query), 400, "VALIDATION_ERROR");
+    }
+
+    @Test
+    void wrappedHttpExceptionRetainsStatusAndHeadersWithoutItsReason() throws Exception {
+        var notFound = get("/__validation/wrapped-http/404");
+        error(notFound, 404, "NOT_FOUND");
+        assertThat(notFound.headers().firstValue("Retry-After")).contains("7");
+        var conflict = get("/__validation/wrapped-http/409");
+        error(conflict, 409, "CONFLICT");
+        assertThat(conflict.headers().firstValue("Retry-After")).contains("7");
+        var head = send("/__validation/wrapped-http/404", "HEAD", null, null, "application/json");
+        assertThat(head.statusCode()).isEqualTo(404);
+        assertThat(head.headers().firstValue("Retry-After")).contains("7");
+        assertThat(head.body()).isEmpty();
+    }
+
     @Test
     void optionalParametersDistinguishMissingFromInvalidAndAcceptValidValues() throws Exception {
         assertThat(get("/__validation/optional").body()).isEqualTo("{\"data\":\"missing|missing|missing|missing\"}");
@@ -320,6 +344,19 @@ class ValidationHttpTest {
         @PostMapping(value = "/dynamic", consumes = "application/json")
         DataEnvelope<String> dynamic(@Valid @RequestBody DynamicInput input) {
             return new DataEnvelope<>("ok");
+        }
+
+        @GetMapping("/wrapped-http/{status}")
+        void wrappedHttp(@PathVariable int status) {
+            var http = new ResponseStatusException(HttpStatus.valueOf(status), SECRET) {
+                @Override
+                public HttpHeaders getHeaders() {
+                    var headers = new HttpHeaders();
+                    headers.set(HttpHeaders.RETRY_AFTER, "7");
+                    return headers;
+                }
+            };
+            throw new IllegalStateException(SECRET, http);
         }
 
         @GetMapping("/status404")

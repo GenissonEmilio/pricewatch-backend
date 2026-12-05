@@ -11,6 +11,13 @@ public final class StrictInputs {
 
     private StrictInputs() {}
 
+    public static String singleValue(String[] values) {
+        if (values == null || values.length != 1) {
+            throw new IllegalArgumentException("Parâmetro escalar deve ocorrer uma única vez.");
+        }
+        return values[0];
+    }
+
     public static UUID uuid(String value) {
         if (value == null || !UUID_TEXT.matcher(value).matches()) {
             throw new IllegalArgumentException("UUID inválido.");
