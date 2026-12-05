@@ -1,29 +1,70 @@
-# PriceWatch Backend NestJS
+# PriceWatch API
 
-Backend NestJS do comparador e monitorador de preços PriceWatch. Base técnica: NestJS, TypeScript, Prisma e PostgreSQL. A implementação deve usar ofertas reais com origem, variante, disponibilidade e data de observação.
+Backend em **Java 21 e Spring Boot 4.2.0**, consumido pelo app React Native. O Maven Wrapper fixa o Maven 3.10.2; o parent do Spring Boot fixa as versões das dependências e plugins gerenciados. Não é necessário instalar Maven globalmente.
 
-## Estado inicial
+## Executar
 
-Repositório privado preparado com documentação, templates e 33 issues. A aplicação e os comandos executáveis serão implementados nas tarefas de fundação; ainda não há app/API executável neste repositório.
+Requer JDK 21 ou superior. O CI verifica os JDKs 21 e 25.
 
-## Equipe
+```bash
+cp .env.example .env
+./mvnw spring-boot:run
+curl http://127.0.0.1:3000/api/v1/health
+```
 
-| Papel | Responsável |
+No Windows, use `mvnw.cmd`. O Spring carrega o arquivo `.env` da pasta de execução como propriedades; variáveis do processo e argumentos da aplicação têm precedência. Não versione credenciais.
+
+Resposta implementada:
+
+```json
+{"data":{"status":"ok"}}
+```
+
+Esse endpoint verifica que o servidor HTTP responde. Conexão com PostgreSQL, autenticação, catálogo e alertas ainda pertencem às próximas issues; o endpoint não comprova a saúde dessas integrações.
+
+## Configuração
+
+| Variável | Regra |
 | --- | --- |
-| B1 | [Genisson Emilio](https://github.com/GenissonEmilio) |
-| B2 | [Felipe Menezes](https://github.com/felipmz) |
+| `APP_ENV` | Obrigatória: `development`, `test` ou `production`. |
+| `DATABASE_URL` | Obrigatória: URL JDBC PostgreSQL com host e banco, como `jdbc:postgresql://localhost:5432/pricewatch`. A conexão será implementada em BE-006. |
+| `PORT` | Padrão `3000`, entre 1 e 65535. Porta `0` só é aceita em `APP_ENV=test`. |
+| `HOST` | Padrão `127.0.0.1`. Para emulador ou aparelho físico, use `0.0.0.0` e uma rede local acessível. |
+| `CORS_ORIGINS` | Origens HTTP/HTTPS separadas por vírgula, sem caminho, credenciais ou `*`. Vazio não libera origens de navegador. |
 
-## Trabalho e integração
+Configuração inválida impede a inicialização antes de abrir a porta. As mensagens identificam a configuração incorreta sem imprimir seus valores. `DATABASE_URL` é validada, mas não é usada para estabelecer conexão nesta base. B2 implementará persistência e migrações, preservando a configuração.
 
-- [Backlog deste repositório](docs/BACKLOG.md)
-- [Guia da equipe](https://github.com/GenissonEmilio/pricewatch-backend/blob/main/docs/GUIA_IMPLEMENTACAO.md)
-- [Escopo do produto](https://github.com/GenissonEmilio/pricewatch-backend/blob/main/docs/ESCOPO.md)
-- [Contrato inicial da API](https://github.com/GenissonEmilio/pricewatch-backend/blob/main/docs/CONTRATO_API.md)
-- [Como contribuir](CONTRIBUTING.md)
-- [Issues](https://github.com/GenissonEmilio/pricewatch-backend/issues)
+O React Native nativo não depende de CORS. No Android Emulator, a URL costuma ser `http://10.0.2.2:3000/api/v1`; no iOS Simulator, `http://localhost:3000/api/v1`. Em um aparelho físico, use o IP local do computador. O frontend configura sua própria URL; não coloque credenciais do banco no app. Para Expo Web, informe sua origem em `CORS_ORIGINS`. HTTP em builds móveis de desenvolvimento é configurado no frontend; produção usa HTTPS.
 
-O contrato e o guia são centralizados no backend. Antes de codificar, começar pelas issues de M0 e revisar os consumidores do contrato. Dados simulados são exclusivos do desenvolvimento e dos testes. A operação normal depende de uma fonte real e de atualização periódica, com falhas explícitas.
+## Validar e empacotar
 
-## Primeira execução
+```bash
+./mvnw --batch-mode --no-transfer-progress verify
+java -jar target/pricewatch-api-0.0.1-SNAPSHOT.jar
+```
 
-As issues de fundação definirão versões, dependências e comandos reais. Não há comando de start válido até essas tarefas serem implementadas. O README deverá ser atualizado junto da primeira aplicação executável.
+`verify` compila, executa testes de configuração e HTTP e testa a recusa de configuração inválida pelo JAR real. Os testes usam configuração própria, sem `.env`, sem banco e sem provedor de preços. O CI executa o mesmo comando com até dois processadores visíveis e um fork de testes.
+
+Neste notebook, executar builds e testes pelo limitador:
+
+```bash
+/home/genissonemilio/.local/bin/codex-build -- ./mvnw --batch-mode --no-transfer-progress verify
+```
+
+## Estrutura e trabalho em equipe
+
+```text
+src/main/java/com/pricewatch/api/
+  PriceWatchApplication.java    inicialização
+  config/                       validação de ambiente e CORS
+  health/                       endpoint HTTP de saúde
+src/main/resources/             propriedades e registro da validação inicial
+src/test/                       testes unitários, HTTP e do JAR
+docs/                           escopo, backlog e contrato com React Native
+```
+
+Organizar novos módulos por domínio (`auth`, `catalog`, `alerts`, `notifications`, `capture`). Controllers cuidam do HTTP, services das regras e repositories da persistência. A divisão dos módulos de negócio e seus testes será feita nas respectivas issues, sem classes vazias antecipadas.
+
+- [Escopo](docs/ESCOPO.md), [backlog](docs/BACKLOG.md) e [guia de implementação](docs/GUIA_IMPLEMENTACAO.md).
+- [Contrato HTTP](docs/CONTRATO_API.md): as rotas de negócio documentadas são planejadas; esta base implementa somente saúde.
+- [Como contribuir](CONTRIBUTING.md): uma branch por issue, nomes como `feat/be001-base-springboot`, PR para `main` e revisão de outro integrante.
