@@ -16,7 +16,7 @@ As assinaturas ilustram as fronteiras em Java 21 para os serviços do Spring Boo
 
 ```java
 record OfferObservation(
-    String listingExternalId, String sellerExternalId, String sellerName,
+    String listingExternalId, Optional<String> sellerExternalId, String sellerName,
     Optional<String> observationExternalId, Optional<String> gtin,
     Optional<String> model, Map<String, String> variantAttributes,
     Observation observation
@@ -97,7 +97,7 @@ interface AlertEvaluator {
 
 ## Regras da fronteira transacional
 
-1. Validar a observação, autorização ou posse do lease e o vínculo vigente com a variante. A identidade externa usa a fonte junto dos identificadores do anúncio e vendedor. A equivalência considera atributos conhecidos; ambiguidades ficam pendentes para B2.
+1. Validar a observação, autorização ou posse do lease e o vínculo vigente com a variante. A chave do anúncio é `(sourceCode, listingExternalId, sellerExternalId)`. Quando a fonte não informa `sellerExternalId`, a chave usa a string vazia nessa posição. Se o identificador do vendedor aparecer em uma captura posterior, a associação com o anúncio já cadastrado exige revisão e preserva o histórico. A equivalência considera atributos conhecidos; ambiguidades ficam pendentes para B2.
 2. Adquirir o controle concorrente por produto, compartilhado com mudanças de estado e alvo de alertas. Registrar a chave pela oferta e pelo tipo de origem com unicidade no banco. Comparar conteúdo canônico dos campos normalizados e, no administrativo, o motivo. Numa repetição, a captura existente é devolvida; conflito de conteúdo não grava nada.
 3. Se houver ID imutável de observação do provedor, reutilizar os campos da primeira ingestão daquela observação para comparar a repetição. Um novo `fetchedAt` para o mesmo fato não é uma mudança de preço. Mudanças incompatíveis no conteúdo de um ID imutável ficam registradas como conflito. Sem ID imutável do provedor, derivar a chave em formato estável a partir da execução, página persistida e anúncio. Assim a mesma tentativa reprocessa a mesma observação, e leituras futuras da mesma oferta podem produzir novas capturas.
 4. Gravar a captura com os dados de origem daquele momento. Se ela promover a última observação da oferta, calcular o menor preço elegível no mesmo contexto transacional e chamar o avaliador de B1. Uma captura antiga é preservada para histórico sem avaliar alertas. Preço, estado do alerta e notificações confirmam juntos. Falha do avaliador reverte toda a gravação. O avaliador usa o preço recebido e não importa o módulo de catálogo.
