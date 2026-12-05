@@ -29,6 +29,6 @@ Pagamento, checkout, recomendações por IA, vários provedores simultâneos e u
 
 ## Decisões da equipe
 
-React Native com Expo e TypeScript no app, NestJS na API e PostgreSQL com Prisma. Uma API modular e a coordenação persistida do coletor atendem o início do produto; infraestrutura adicional precisa de uma necessidade medida. Versões e hospedagem são fechadas nas issues de fundação e operação.
+React Native com Expo e TypeScript no app, Java 21 com Spring Boot na API, PostgreSQL com Spring Data JPA/Hibernate e migrações Flyway. Uma API modular e a coordenação persistida do coletor atendem o início do produto; infraestrutura adicional precisa de uma necessidade medida. Versões e hospedagem são fechadas nas issues de fundação e operação.
 
 Estas decisões e o backlog versionado em novembro de 2026 substituem as limitações orientadas à avaliação dos planos anteriores. Documentação exigida para operar, testar e manter o produto continua fazendo parte das tarefas.

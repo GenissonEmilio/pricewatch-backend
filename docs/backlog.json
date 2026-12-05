@@ -598,8 +598,8 @@
       "title": "Inicializar a API e a configuração",
       "role": "B1",
       "deps": [],
-      "work": "Criar NestJS/TypeScript, módulos iniciais, prefixo /api/v1, configuração validada e GET /health.",
-      "acceptance": "B1 e B2 executam a mesma versão pelo lockfile. Ausência de configuração obrigatória impede a inicialização com mensagem clara, sem expor segredos.",
+      "work": "Criar a API em Java 21/Spring Boot com Maven Wrapper, módulos por domínio, prefixo /api/v1, configuração validada e GET /health.",
+      "acceptance": "B1 e B2 usam a mesma versão de Maven pelo Wrapper e versões fixadas pelo pom.xml e parent do Spring Boot. Ausência de configuração obrigatória impede a inicialização com mensagem clara, sem expor segredos.",
       "size": "M",
       "repo": "pricewatch-backend",
       "phase": "fundacao",
@@ -687,7 +687,7 @@
         "BE-001",
         "BE-003"
       ],
-      "work": "Configurar ValidationPipe, DTOs de classes, conversões explícitas e filtro global de exceções; documentar limites de entrada.",
+      "work": "Configurar Jakarta Bean Validation, DTOs, conversões explícitas e tratamento HTTP com @RestControllerAdvice; documentar limites de entrada.",
       "acceptance": "UUID, centavos, limites, campos desconhecidos e booleanos inválidos retornam 400 padronizado. Conflitos e falhas internas não vazam SQL, senha ou token.",
       "size": "M",
       "repo": "pricewatch-backend",
@@ -705,15 +705,15 @@
     },
     {
       "id": "BE-006",
-      "title": "Disponibilizar Prisma e acesso transacional",
+      "title": "Disponibilizar Spring Data JPA e acesso transacional",
       "role": "B2",
       "deps": [
         "BE-001",
         "BE-002",
         "BE-004"
       ],
-      "work": "Criar PrismaModule, conexão compartilhada, encerramento e convenção para passar o cliente da transação aos serviços.",
-      "acceptance": "Services usam a versão de Prisma fixada. Operações internas compartilham a mesma transação; B1 acessa seus modelos sem editar schema ou abrir outra conexão.",
+      "work": "Configurar Spring Data JPA/Hibernate, pool PostgreSQL, migrações Flyway e limites transacionais com @Transactional. Compartilhar a mesma transação entre serviços sem criar conexões paralelas.",
+      "acceptance": "Services usam repositories e as versões gerenciadas pelo parent do Spring Boot. Operações internas compartilham a mesma transação; B1 acessa seus modelos sem alterar as migrações de B2 nem abrir outra conexão. Testes com PostgreSQL verificam commit e rollback.",
       "size": "M",
       "repo": "pricewatch-backend",
       "phase": "fundacao",

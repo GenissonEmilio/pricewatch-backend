@@ -1,4 +1,4 @@
-# Backlog do backend nestjs
+# Backlog do backend Spring Boot
 
 33 tarefas de desenvolvimento. IDs FE/BE são estáveis; números e links identificam as issues no GitHub. Responsabilidade é registrada por label e texto, com assignee formal quando houver acesso.
 
@@ -9,7 +9,7 @@
 | [BE-003](https://github.com/GenissonEmilio/pricewatch-backend/issues/1) Fechar o contrato com o frontend | Genisson Emilio (B1) | P0 | M0 | - |
 | [BE-004](https://github.com/GenissonEmilio/pricewatch-backend/issues/4) Versionar PostgreSQL e preparar dados de teste isolados | Felipe Menezes (B2) | P0 | M0 | [BE-002](https://github.com/GenissonEmilio/pricewatch-backend/issues/3) |
 | [BE-005](https://github.com/GenissonEmilio/pricewatch-backend/issues/6) Padronizar DTOs e tratamento de erros | Genisson Emilio (B1) | P0 | M0 | [BE-001](https://github.com/GenissonEmilio/pricewatch-backend/issues/2), [BE-003](https://github.com/GenissonEmilio/pricewatch-backend/issues/1) |
-| [BE-006](https://github.com/GenissonEmilio/pricewatch-backend/issues/5) Disponibilizar Prisma e acesso transacional | Felipe Menezes (B2) | P0 | M0 | [BE-001](https://github.com/GenissonEmilio/pricewatch-backend/issues/2), [BE-002](https://github.com/GenissonEmilio/pricewatch-backend/issues/3), [BE-004](https://github.com/GenissonEmilio/pricewatch-backend/issues/4) |
+| [BE-006](https://github.com/GenissonEmilio/pricewatch-backend/issues/5) Disponibilizar Spring Data JPA e acesso transacional | Felipe Menezes (B2) | P0 | M0 | [BE-001](https://github.com/GenissonEmilio/pricewatch-backend/issues/2), [BE-002](https://github.com/GenissonEmilio/pricewatch-backend/issues/3), [BE-004](https://github.com/GenissonEmilio/pricewatch-backend/issues/4) |
 | [BE-007](https://github.com/GenissonEmilio/pricewatch-backend/issues/7) Implementar cadastro seguro | Genisson Emilio (B1) | P1 | M1 | [BE-005](https://github.com/GenissonEmilio/pricewatch-backend/issues/6), [BE-006](https://github.com/GenissonEmilio/pricewatch-backend/issues/5) |
 | [BE-008](https://github.com/GenissonEmilio/pricewatch-backend/issues/8) Implementar login, refresh e revogação de sessões | Genisson Emilio (B1) | P1 | M1 | [BE-007](https://github.com/GenissonEmilio/pricewatch-backend/issues/7) |
 | [BE-009](https://github.com/GenissonEmilio/pricewatch-backend/issues/9) Aplicar autenticação e permissões | Genisson Emilio (B1) | P1 | M1 | [BE-005](https://github.com/GenissonEmilio/pricewatch-backend/issues/6), [BE-008](https://github.com/GenissonEmilio/pricewatch-backend/issues/8) |
