@@ -1,12 +1,15 @@
 package com.pricewatch.api.config;
 
 import com.pricewatch.api.shared.validation.StrictInputs;
+import com.pricewatch.api.shared.validation.RootFieldValidatorFactoryBean;
 import java.util.UUID;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.format.FormatterRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.core.StreamReadFeature;
@@ -21,7 +24,20 @@ import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.type.LogicalType;
 
 @Configuration(proxyBeanMethods = false)
-public class StrictHttpConfiguration {
+public class StrictHttpConfiguration implements WebMvcConfigurer {
+    @Override
+    public void addFormatters(FormatterRegistry registry) {
+        // Optional<T> delegates to ConversionService rather than the scalar PropertyEditor.
+        registry.addConverter(String.class, UUID.class, StrictInputs::uuid);
+        registry.addConverter(String.class, Boolean.class, StrictInputs::bool);
+        registry.addConverter(String.class, Integer.class, StrictInputs::integer);
+        registry.addConverter(String.class, Long.class, StrictInputs::longInteger);
+    }
+
+    @Bean
+    RootFieldValidatorFactoryBean defaultValidator() {
+        return new RootFieldValidatorFactoryBean();
+    }
 
     @Bean
     @Order(Ordered.LOWEST_PRECEDENCE)

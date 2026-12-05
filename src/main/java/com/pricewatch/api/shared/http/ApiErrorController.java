@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Servlet error dispatches must use the same envelope as MVC exceptions. */
 @RestController
 public class ApiErrorController implements ErrorController {
-    @RequestMapping("${server.error.path:${error.path:/error}}")
+    @RequestMapping("${spring.web.error.path:${error.path:/error}}")
     ResponseEntity<ErrorEnvelope> error(HttpServletRequest request) {
         Object attribute = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
         int status = attribute instanceof Integer value && value >= 400 && value <= 599 ? value : 500;

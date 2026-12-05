@@ -26,12 +26,20 @@ public final class StrictInputs {
 
     public static Integer integer(String value) {
         requireInteger(value);
-        return Integer.valueOf(value);
+        try {
+            return Integer.valueOf(value);
+        } catch (NumberFormatException ignored) {
+            throw new IllegalArgumentException("Inteiro fora do limite.");
+        }
     }
 
     public static Long longInteger(String value) {
         requireInteger(value);
-        return Long.valueOf(value);
+        try {
+            return Long.valueOf(value);
+        } catch (NumberFormatException ignored) {
+            throw new IllegalArgumentException("Inteiro fora do limite.");
+        }
     }
 
     private static void requireInteger(String value) {

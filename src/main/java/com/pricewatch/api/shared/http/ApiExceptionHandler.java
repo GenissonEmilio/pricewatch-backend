@@ -1,16 +1,22 @@
 package com.pricewatch.api.shared.http;
 
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.List;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import org.springframework.beans.BeanUtils;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.ReflectionUtils;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -27,7 +33,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> unexpected(Exception exception, WebRequest request) {
         // Neither log the exception nor echo its text: it can contain SQL, credentials or tokens.
-        return response(HttpErrors.forStatus(500), new HttpHeaders(), HttpStatusCode.valueOf(500), request);
+        int status = annotatedStatus(exception);
+        return response(HttpErrors.forStatus(status), new HttpHeaders(), HttpStatusCode.valueOf(status), request);
     }
 
     @Override
@@ -37,7 +44,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (status.value() == 400) {
             if (exception instanceof MethodArgumentNotValidException invalid) {
                 invalid.getBindingResult().getFieldErrors().forEach(error ->
-                        fields.add(field(error.getField())));
+                        fields.add(field(declaredRoot(error.getField(), invalid.getBindingResult().getTarget()))));
                 if (invalid.getBindingResult().hasGlobalErrors()) {
                     fields.add(field("body"));
                 }
@@ -56,6 +63,30 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .sorted(Comparator.comparing(ErrorEnvelope.FieldError::field)).toList())
                 : HttpErrors.forStatus(status.value());
         return response(envelope, headers, status, request);
+    }
+
+    private static int annotatedStatus(Throwable exception) {
+        var visited = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+        for (Throwable current = exception; current != null && visited.add(current); current = current.getCause()) {
+            var annotation = AnnotatedElementUtils.findMergedAnnotation(current.getClass(), ResponseStatus.class);
+            if (annotation != null) return annotation.code().value();
+        }
+        return 500;
+    }
+
+    private static String declaredRoot(String path, Object target) {
+        if (target == null) return "body";
+        int end = path.length();
+        for (char separator : new char[]{'.', '['}) {
+            int index = path.indexOf(separator);
+            if (index >= 0) end = Math.min(end, index);
+        }
+        String root = path.substring(0, end);
+        var member = ReflectionUtils.findField(target.getClass(), root);
+        if (member != null && !Modifier.isStatic(member.getModifiers())) return root;
+        if (BeanUtils.getPropertyDescriptor(target.getClass(), root) != null) return root;
+        // Never attempt to strip brackets with a regex: a map key itself can contain ] or dots.
+        return "body";
     }
 
     private static ErrorEnvelope.FieldError field(String name) {

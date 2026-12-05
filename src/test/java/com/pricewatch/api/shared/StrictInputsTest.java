@@ -55,5 +55,11 @@ class StrictInputsTest {
             assertThatIllegalArgumentException().isThrownBy(() -> StrictInputs.integer(value));
         }
         assertThatIllegalArgumentException().isThrownBy(() -> StrictInputs.longInteger("9223372036854775808"));
+        for (String secret : new String[]{"987654321098765432109876543210", "FAKE_SECRET"}) {
+            assertThatIllegalArgumentException().isThrownBy(() -> StrictInputs.integer(secret))
+                    .withMessageNotContaining(secret).withNoCause();
+            assertThatIllegalArgumentException().isThrownBy(() -> StrictInputs.longInteger(secret))
+                    .withMessageNotContaining(secret).withNoCause();
+        }
     }
 }

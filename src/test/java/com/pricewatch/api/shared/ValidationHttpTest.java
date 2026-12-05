@@ -19,6 +19,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.Optional;
+import java.util.Map;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,6 +42,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.json.JsonMapper;
@@ -205,12 +209,77 @@ class ValidationHttpTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"offerId=1-1-1-1-1", "offerId=%20a0000000-0000-4000-8000-000000000001%20",
+            "offerId=", "unreadOnly=yes", "unreadOnly=1", "unreadOnly=", "limit=1.5",
+            "limit=2147483648", "limit=", "total=1e1", "total=9223372036854775808", "total="})
+    void optionalScalarsUseTheSameStrictConversions(String query) throws Exception {
+        error(get("/__validation/optional?" + query), 400, "VALIDATION_ERROR");
+    }
+
+    @Test
+    void optionalParametersDistinguishMissingFromInvalidAndAcceptValidValues() throws Exception {
+        assertThat(get("/__validation/optional").body()).isEqualTo("{\"data\":\"missing|missing|missing|missing\"}");
+        var response = get("/__validation/optional?offerId=" + ID + "&unreadOnly=false&limit=50&total=9223372036854775807");
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains(ID + "|false|50|9223372036854775807");
+    }
+
+    @Test
+    void queryDtoDefaultsOnlyAbsentValuesWhileRequestParamDefaultValueAlsoReplacesEmpty() throws Exception {
+        assertThat(get("/__validation/page").body()).contains("\"pageSize\":20");
+        error(get("/__validation/page?pageSize="), 400, "VALIDATION_ERROR");
+        // Framework limitation: defaultValue replaces empty before either the converter or editor runs.
+        assertThat(get("/__validation/framework-default").body()).isEqualTo("{\"data\":20}");
+        assertThat(get("/__validation/framework-default?limit=").body()).isEqualTo("{\"data\":20}");
+        error(get("/__validation/framework-default?limit=%20"), 400, "VALIDATION_ERROR");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"FAKE_SECRET", "fake-token].password", "fake-password].x[fake-token", "]FAKE_SECRET."})
+    void redactsEntireDynamicMapKeysIncludingClosingBracketsAndDots(String key) throws Exception {
+        var body = mapper.writeValueAsString(Map.of("attributes", Map.of(key, ""), "entries", List.of()));
+        var response = send("/__validation/dynamic", "POST", body, "application/json", "application/json");
+        error(response, 400, "VALIDATION_ERROR");
+        assertThat(response.body()).doesNotContain(key, "FAKE_SECRET");
+        assertThat(mapper.readTree(response.body()).get("error").get("fields").get(0)
+                .get("field").stringValue()).isEqualTo("attributes");
+    }
+
+    @Test
+    void reportsOnlyDeclaredRootForNestedLists() throws Exception {
+        var response = send("/__validation/dynamic", "POST",
+                "{\"attributes\":{},\"entries\":[{\"label\":\"\"}]}", "application/json", "application/json");
+        error(response, 400, "VALIDATION_ERROR");
+        assertThat(mapper.readTree(response.body()).get("error").get("fields").get(0)
+                .get("field").stringValue()).isEqualTo("entries");
+    }
+
+    @Test
+    void preservesResponseStatusAnnotationsAndAliasesWithoutExposingReasonOrExceptionMessage() throws Exception {
+        for (String path : new String[]{"status404", "annotated-value", "annotated-code", "annotated-cause"}) {
+            error(get("/__validation/" + path), 404, "NOT_FOUND");
+        }
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class Fixtures {
         @Bean ProbeController probeController() { return new ProbeController(); }
     }
 
     record Nested(@NotBlank String label) {}
+    record DynamicInput(@NotNull Map<String, @NotBlank String> attributes,
+            @NotNull List<@Valid Nested> entries) {}
+
+    @ResponseStatus(value = HttpStatus.NOT_FOUND, reason = SECRET)
+    static class MissingByValueException extends RuntimeException {
+        MissingByValueException() { super(SECRET); }
+    }
+
+    @ResponseStatus(code = HttpStatus.NOT_FOUND, reason = SECRET)
+    static class MissingByCodeException extends RuntimeException {
+        MissingByCodeException() { super(SECRET); }
+    }
     record ProbeInput(@NotNull UUID productId, @NotNull @PriceCents Integer priceCents,
             @NotNull Boolean enabled, @NotBlank @Size(max = 12) String name, @Valid Nested nested) {}
 
@@ -232,6 +301,38 @@ class ValidationHttpTest {
         @GetMapping("/query")
         DataEnvelope<Boolean> query(@RequestParam UUID id, @RequestParam boolean enabled,
                 @RequestParam @Min(1) @Max(50) int limit) { return new DataEnvelope<>(enabled); }
+
+        @GetMapping("/optional")
+        DataEnvelope<String> optional(@RequestParam Optional<UUID> offerId,
+                @RequestParam Optional<Boolean> unreadOnly, @RequestParam Optional<Integer> limit,
+                @RequestParam Optional<Long> total) {
+            return new DataEnvelope<>(offerId.map(Object::toString).orElse("missing") + "|"
+                    + unreadOnly.map(Object::toString).orElse("missing") + "|"
+                    + limit.map(Object::toString).orElse("missing") + "|"
+                    + total.map(Object::toString).orElse("missing"));
+        }
+
+        @GetMapping("/framework-default")
+        DataEnvelope<Integer> frameworkDefault(@RequestParam(defaultValue = "20") int limit) {
+            return new DataEnvelope<>(limit);
+        }
+
+        @PostMapping(value = "/dynamic", consumes = "application/json")
+        DataEnvelope<String> dynamic(@Valid @RequestBody DynamicInput input) {
+            return new DataEnvelope<>("ok");
+        }
+
+        @GetMapping("/status404")
+        void status404() { throw new ResponseStatusException(HttpStatus.NOT_FOUND, SECRET); }
+
+        @GetMapping("/annotated-value")
+        void annotatedValue() { throw new MissingByValueException(); }
+
+        @GetMapping("/annotated-code")
+        void annotatedCode() { throw new MissingByCodeException(); }
+
+        @GetMapping("/annotated-cause")
+        void annotatedCause() { throw new IllegalStateException(SECRET, new MissingByValueException()); }
 
         @GetMapping("/conflict/{kind}")
         void conflict(@PathVariable DomainConflictException.Kind kind) {
