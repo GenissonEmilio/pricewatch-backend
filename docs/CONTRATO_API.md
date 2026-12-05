@@ -1,61 +1,50 @@
-# Contrato inicial da API PriceWatch
+# Contrato da API PriceWatch
 
-## Convenções
+O [OpenAPI 3.1](openapi.yaml) define rotas, parâmetros, corpos, respostas e exemplos da BE-003. A extensão `x-implementation` distingue as operações planejadas da resposta de saúde entregue pela BE-001. Com a fundação aplicada, `GET /api/v1/health` retorna `{"data":{"status":"ok"}}`. A verificação de prontidão com PostgreSQL está planejada. As demais operações e os parâmetros abaixo são propostas para revisão por B2, F1 e F2. Os exemplos usam dados fictícios para desenvolvimento e testes.
 
-Prefixo `/api/v1`; UUID como string; centavos inteiros nos campos monetários; BRL no primeiro provedor; datas ISO 8601 em UTC. A interface formata os valores no dispositivo. Nunca enviar token, credencial da fonte ou segredo como parâmetro de navegação.
+## Convenções HTTP
 
-Objeto único em `data`; listagem em `data` e `meta` com `page`, `pageSize` e `total`. Página começa em 1, tamanho padrão 20 e máximo 50. Erro contém `error.code`, `error.message` e, quando aplicável, `error.fields`. O contrato OpenAPI de BE-003 deverá fixar schemas, status e exemplos antes de cada integração.
+- O prefixo é `/api/v1`. IDs são UUIDs, instantes usam ISO 8601 UTC com sufixo `Z` e valores monetários usam inteiros na menor unidade da moeda. BRL é a moeda comparada no MVP.
+- Um recurso vem em `data`. Listas usam `data` e `meta` com `page`, `pageSize` e `total` após os filtros. A primeira página é 1 e o tamanho padrão é 20, com máximo 50. Páginas além do fim retornam `200` com lista vazia e o total filtrado.
+- Entradas inválidas retornam `400`; corpos JSON rejeitam campos desconhecidos. Erros usam `error.code`, `error.message` e, quando aplicável, `error.fields`, uma lista de pares `field` e `message`. O app toma decisões por `code`, pois a mensagem pode variar. Conflitos de integridade ou idempotência retornam `409`.
+- Catálogo e saúde permitem leitura anônima. Conta, alertas, notificações e administração usam `Authorization: Bearer <accessToken>`. Token ausente, inválido ou vencido retorna `401`; uma conta autenticada sem papel administrativo recebe `403` nas rotas de administração. Recurso ausente, de outro usuário ou fora da variante consultada retorna o mesmo `404`.
 
-## Operações previstas
+## Conta e sessão
 
-| Método e rota | Uso | Responsável |
-| --- | --- | --- |
-| POST /auth/register | Nome, e-mail e senha; conta comum | B1 |
-| POST /auth/login | Sessão com acesso e renovação | B1 |
-| POST /auth/refresh | Rotação de refresh token conforme sessão | B1 |
-| POST /auth/logout | Revogar renovação da sessão | B1 |
-| GET /users/me | Conta autenticada sem hash de senha | B1 |
-| GET /alerts | Listar inclusive pausados, com filtro de estado | B1 |
-| POST /alerts | productId e targetPriceCents; identidade pelo token | B1 |
-| PATCH /alerts/:id | Alterar alvo ou estado; não trocar produto | B1 |
-| DELETE /alerts/:id | Excluir somente o próprio alerta | B1 |
-| GET /notifications | Eventos persistidos do usuário | B1 |
-| PATCH /notifications/:id/read | Marcar leitura idempotente | B1 |
-| GET /categories | Categorias do catálogo | B2 |
-| GET /products | Busca e paginação dos produtos elegíveis | B2 |
-| GET /products/:id | Variante estável e resumo das ofertas | B2 |
-| GET /products/:id/offers | Ofertas equivalentes com origem e validade | B2 |
-| GET /products/:id/price-history | Capturas por período e oferta/loja | B2 |
-| POST /admin/offers/:id/price-snapshots | Suporte e reprocessamento idempotente | B2 |
-| Rotas /admin para catálogo e fontes | Manutenção e mapeamento em BE-029 | B2 |
-| GET /health e readiness | Saúde da API; sem dados sensíveis | B1 |
-| Registro/remoção de dispositivos | Contrato do incremento push em BE-032 | B1 |
+- O cadastro apara nome e e-mail, normaliza o e-mail para minúsculas, valida os limites no OpenAPI e cria uma conta `consumer`. A senha é validada sem aparar caracteres. A resposta `201` traz somente a conta. E-mail duplicado após normalização retorna `EMAIL_ALREADY_REGISTERED`; o login é a etapa seguinte.
+- Login e refresh devolvem o mesmo formato de sessão, com JWT de acesso por **15 minutos** e token opaco de renovação com expiração absoluta de **30 dias** a partir do login. Cada login abre uma sessão independente. O servidor guarda somente o hash do refresh token e registra o histórico de rotações até a expiração da família. O app guarda os tokens no armazenamento seguro e nunca os inclui em URLs.
+- Uma rotação consome o token apresentado e emite o novo na mesma transação. O servidor serializa as rotações da mesma sessão. Se o token consumido for reapresentado enquanto a família estiver ativa, a primeira rotação pode ter respondido com sucesso. A segunda recebe `401 INVALID_REFRESH_TOKEN` e revoga a família, inclusive o token recém-emitido. O app serializa renovações e volta ao login quando o resultado da rotação se perde ou o servidor rejeita o token. O login retorna `401 INVALID_CREDENTIALS` sem distinguir conta ausente de senha incorreta.
+- Logout recebe o refresh token e, se reconhecido, revoga a família. Para um token no formato previsto, a resposta é sempre `204`, inclusive se a sessão já terminou. O app apaga os tokens locais. Um JWT já emitido pode continuar válido até seu vencimento. Cadastro, login, refresh e logout aceitam `429` com `Retry-After` em segundos.
 
-## Campos de preço e busca
+## Catálogo, ofertas e histórico
 
-Produto: `id`, nome, atributos da variante, categoria e menor preço elegível. Oferta: `id`, `productId`, loja/vendedor, `priceCents`, `currency`, URL de origem, disponibilidade, fonte, `observedAt`, `fetchedAt` e validade. Não transformar marca em loja ou descartar moeda na importação.
+- Cada `productId` identifica uma variante publicada. Cor, memória, armazenamento, condição e kits entram na equivalência quando se aplicarem. B2 fecha as chaves por categoria em BE-029. Só entram na comparação anúncios com mapeamento aprovado; origem e identificador externo juntos identificam um anúncio. Marca, vendedor e provedor representam entidades distintas.
+- Cada oferta traz a última observação aceita com origem, URL HTTPS validada para a fonte, vendedor, moeda, disponibilidade e timestamps. `fetchedAt` é o instante da consulta real. `observedAt` usa o tempo confiável fornecido pelo provedor (`observedAtBasis=provider`). Quando o provedor devolve o preço corrente sem timestamp próprio, a hora da consulta real pode ser usada (`observedAtBasis=fetched`), conforme a homologação. Dados antigos, erros e reprocessamentos mantêm os timestamps originais.
+- A observação é fresca enquanto `agora < validUntil`, calculado como `observedAt + validadeDaFonte` no momento da captura. Uma oferta elegível exige mapeamento ativo, disponibilidade `in_stock`, preço positivo, BRL e observação fresca. Uma observação mais antiga entra no histórico sem substituir a atual. Empate temporal usa `fetchedAt` e depois o ID da captura, com ordenação definida pela persistência. Após falha transitória, a oferta conserva a última observação e fica expirada quando a validade termina. Uma indisponibilidade explicitamente informada pela fonte atualiza a oferta quando aceita.
+- Frete desconhecido usa `shipping.status=unknown`. Uma cotação explícita usa `quoted`, com `amountCents`, `totalCents=priceCents+amountCents` e a condição de entrega em `deliveryScope`. Frete grátis é cotação explícita de zero. Ordenação, faixa de preço e alvo usam o valor do item; frete e total são informativos. Uma moeda diferente de BRL continua identificada e fica fora da comparação.
+- `GET /products` filtra por `q`, `categoryId` e limites inclusivos em centavos. O menor preço elegível do item determina inclusão e ordem, com desempate por ID da oferta na escolha do menor e por `productId` na listagem. Com filtro de preço, produtos sem oferta elegível ficam fora do resultado. Sem esse filtro, aparecem ao fim com `lowestEligiblePrice: null`. O total conta variantes. Um ID válido sem produto publicado retorna `404`.
+- O histórico lista observações em `[agora - days × 24h, agora]`, por `observedAt` e ID decrescentes. O app agrupa por `offerId` para desenhar séries da mesma oferta, ou usa o filtro `offerId`. Capturas sem preço representam ausência de dado e não viram pontos de valor zero. O histórico preserva preço, moeda, loja e origem registrados em cada captura. Sem pontos, a lista é vazia.
 
-Busca: `q`, `categoryId`, `minPriceCents`, `maxPriceCents`, `page` e `pageSize`. A faixa se aplica ao menor preço elegível do produto. Ordenação estável por preço e id; o total conta produtos, não linhas de ofertas. Histórico: `days=30|60|90`, com `offerId` opcional ou séries separadas na resposta.
+## Alertas e notificações
 
-## Conta e controle de acesso
+- Há um alerta por par usuário × variante, inclusive quando pausado. O usuário vem do token e o produto é imutável. Criação começa ativa; alvos são de **1 a 2.147.483.647 centavos**. Repetir a criação retorna `409 ALERT_ALREADY_EXISTS`. Alertas e notificações são visíveis apenas ao dono. A exclusão do alerta preserva notificações já emitidas.
+- Uma criação, mudança efetiva de alvo ou reativação arma a avaliação. Repetir o mesmo PATCH preserva estado e timestamps. Pausar impede avaliação; se preço e status mudarem juntos, vale o estado final. A primeira avaliação acontece na próxima atualização corrente aceita para o produto, inclusive quando a observação vem de outra loja. Consultas HTTP, passagem do tempo e replay idempotente não disparam avaliação.
+- Com alerta ativo e armado, menor preço elegível **menor ou igual** ao alvo gera uma notificação e desarma a regra. Uma nova avaliação com menor preço **acima** do alvo rearma. Ausência de preço elegível, falha da fonte e expiração não rearmam nem disparam a regra.
+- O intervalo mínimo proposto é **24 horas**, configurável em BE-011. Alterações de alvo e reativação preservam `lastTriggeredAt`. Se uma atualização atende ao alvo durante o intervalo, o alerta permanece armado. A próxima atualização corrente que ainda atenda ao alvo após o intervalo pode disparar. Estado e notificação são persistidos juntos.
+- Uma notificação grava o preço, alvo, moeda, IDs e instante da observação usados no disparo. `readAt: null` representa uma notificação não lida. O PATCH de leitura mantém o primeiro instante de leitura em chamadas repetidas. Push e registro de dispositivos ficam na BE-032.
 
-JWT de acesso tem validade definida; refresh token é rotativo, com armazenamento seguro no servidor e no dispositivo. Logout revoga novas renovações. Definir concorrência de refresh, expiração, reutilização e sessões em BE-008; F1 usa o mesmo contrato.
+## Captura e operação
 
-400 para entrada inválida; 401 para autenticação inválida; 403 para papel insuficiente; 404 para recurso inexistente ou que não pertence ao usuário; 409 para conflito de integridade/idempotência. Cadastro público não escolhe papel administrativo. Consumers não escrevem capturas, catálogo ou mapeamentos.
+- A [interface entre módulos](internal-captura.md) descreve coletor periódico, acesso à fonte, normalização, idempotência e transação.
+- Uma captura administrativa exige `Idempotency-Key`, observação documentada e motivo para auditoria. A fonte e o vendedor vêm do mapeamento existente. O servidor valida URL, moeda, datas e frete, inclusive `observedAt ≤ fetchedAt ≤ agora`, antes de persistir. Quando `observedAtBasis=fetched`, os dois instantes são iguais. Reprocessar exige a observação original; erros do provedor não produzem observações.
+- A primeira gravação devolve `201`. Repetir a mesma chave com conteúdo normalizado idêntico devolve `200` e a captura original. Conteúdo diferente para a mesma chave retorna `409 IDEMPOTENCY_CONFLICT`. O escopo da chave administrativa é a oferta, independentemente do administrador; a chave interna do coletor usa um espaço separado e identifica uma observação da fonte.
+- BE-029 fecha manutenção de produtos, lojas e mapeamentos sob papel de administração. Essas operações preservam o vínculo histórico e tratam correspondências incertas como pendentes para revisão. Os endpoints dessa manutenção serão detalhados com B2.
 
-## Coleta e alertas
+## Conferência
 
-Buscar a fonte fora de transações do banco. Persistir a captura e a mudança de estado do alerta/notificação de forma atômica. Uma chave de idempotência reutilizada com conteúdo diferente gera conflito; reenvio idêntico não cria outro histórico ou evento.
+```sh
+npm ci --prefix tools/contract
+npm run check --prefix tools/contract
+```
 
-A condição do alerta considera a oferta recente e elegível de qualquer loja do produto. Persistir transições e um intervalo mínimo para evitar spam. A regra de rearmamento e os limites de alvo são fechados em BE-003/BE-011; não herdar automaticamente a política de uma mensagem única por versão dos planos anteriores.
-
-## Contrato entre B1 e B2
-
-B2 fornece `ProductPricingReader` e um adaptador de fonte normalizado. A execução agendada de B1 usa esse adaptador e coordena retentativas/lease. A persistência de captura de B2 recebe a avaliação de alertas de B1 com a mesma transação; não criar importação circular entre Catálogo e Alertas. Nenhum segredo de provedor chega ao app.
-
-## Referências técnicas
-
-- [OpenAPI no NestJS](https://docs.nestjs.com/openapi/introduction)
-- [Agendamento no NestJS](https://docs.nestjs.com/techniques/task-scheduling)
-- [Transações PostgreSQL](https://www.postgresql.org/docs/current/tutorial-transactions.html)
-- [Push com Expo](https://docs.expo.dev/push-notifications/overview/)
+A validação automatizada verifica OpenAPI, referências e exemplos de parâmetros, requisições e respostas, e cobre formas inválidas e conflitos representados no contrato. Os testes HTTP da BE-001 verificam a resposta executável de saúde. Autorizações, concorrência e rollback dependem dos testes das respectivas implementações com PostgreSQL. A consulta real via provedor pertence a BE-027/BE-033; o uso pelo app, a BE-023/BE-024.
