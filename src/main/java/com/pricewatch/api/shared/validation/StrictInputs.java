@@ -1,0 +1,42 @@
+package com.pricewatch.api.shared.validation;
+
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/** Explicit parsers shared by JSON and MVC; invalid data never gets normalized into another value. */
+public final class StrictInputs {
+    private static final Pattern UUID_TEXT = Pattern.compile(
+            "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+    private static final Pattern INTEGER_TEXT = Pattern.compile("(?:0|-?[1-9][0-9]*)");
+
+    private StrictInputs() {}
+
+    public static UUID uuid(String value) {
+        if (value == null || !UUID_TEXT.matcher(value).matches()) {
+            throw new IllegalArgumentException("UUID inválido.");
+        }
+        return UUID.fromString(value);
+    }
+
+    public static Boolean bool(String value) {
+        if ("true".equals(value)) return Boolean.TRUE;
+        if ("false".equals(value)) return Boolean.FALSE;
+        throw new IllegalArgumentException("Booleano inválido.");
+    }
+
+    public static Integer integer(String value) {
+        requireInteger(value);
+        return Integer.valueOf(value);
+    }
+
+    public static Long longInteger(String value) {
+        requireInteger(value);
+        return Long.valueOf(value);
+    }
+
+    private static void requireInteger(String value) {
+        if (value == null || !INTEGER_TEXT.matcher(value).matches()) {
+            throw new IllegalArgumentException("Inteiro inválido.");
+        }
+    }
+}
