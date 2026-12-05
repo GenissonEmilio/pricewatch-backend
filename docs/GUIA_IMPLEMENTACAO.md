@@ -31,7 +31,7 @@ F1/B1 integram conta e monitoramento. F2/B2 integram catálogo e preços. B1 coo
 | M3 Integração e primeira versão | App instalável e API operável, com falhas e atualização do banco verificadas |
 | M4 Notificações push | Incremento com consentimento, dispositivos, tentativas e abertura do produto |
 
-Marcos agrupam entregas; não são datas presumidas. O grafo de dependências das issues define a ordem efetiva, inclusive entre os dois repositórios.
+Marcos agrupam entregas; não são datas presumidas. O grafo de dependências define a ordem apenas dentro de cada repositório. Referências FE/BE orientam compatibilidade, sem bloqueio de desenvolvimento ou conclusão isolada.
 
 ## Arquivos compartilhados
 
@@ -44,18 +44,20 @@ Marcos agrupam entregas; não são datas presumidas. O grafo de dependências da
 | Adaptador da fonte e normalização | Felipe | Genisson |
 | Coletor agendado e rotinas de operação | Genisson | Felipe |
 
-Alteração de contrato ou migração entra antes do código que depende dela. Cada domínio tem um autor principal e outro revisor; editar arquivos comuns exige combinar com o responsável, não criar cópias divergentes.
+O contrato é acordado e versionado antes dos consumidores; sua implementação pode avançar em paralelo. Migrações precedem código que depende delas no mesmo backend. Cada domínio tem um autor principal e outro revisor; editar arquivos comuns exige combinar com o responsável, não criar cópias divergentes.
 
 ## Trabalho paralelo e revisão
 
-Uma branch por issue, PR pequeno para main e revisão de outra pessoa. A branch principal deve manter os checks implementados funcionando. A revisão por PR é um acordo de trabalho; proteção automática de branch não foi configurada nesta preparação.
+Uma branch por issue, PR pequeno para main e revisão de outra pessoa. Para as entregas de Genisson neste chat, a revisão técnica e integração são autorizadas no próprio fluxo. A branch principal deve manter os checks implementados funcionando. A revisão por PR é um acordo de trabalho; proteção automática de branch não foi configurada nesta preparação.
 
-O frontend começa com fixtures para avançar enquanto endpoints são implementados; o aceite final de integração usa a API real. A consulta de fonte em produção não é substituída por fixture quando falha. Cada issue inclui objetivo, responsável, revisão, prioridade, dependências e aceite.
+Frontend entrega telas e adapter HTTP com mocks explícitos de desenvolvimento/testes; backend entrega e testa HTTP sem aguardar o app. As preparações de integração podem ser concluídas separadamente. A validação real completa é o checklist de release, não uma dependência entre issues. A consulta de fonte em produção não é substituída por fixture quando falha. Cada issue inclui objetivo, responsável, revisão, prioridade, dependências internas e aceite.
 
-O contrato e este guia ficam centralizados no backend; o frontend aponta para eles. Os projetos Flutter/Express anteriores são referência de comportamento e não são substituídos ou alterados por esta preparação.
+O contrato canônico e este guia ficam no backend. O frontend mantém um snapshot local versionado do OpenAPI para não depender de acesso ao servidor ou ao outro repositório durante o desenvolvimento. Os projetos Flutter/Express anteriores são referência de comportamento e não são substituídos ou alterados por esta preparação.
 
 ## Encerramento de uma tarefa
 
 Critérios atendidos; validação real descrita; contrato atualizado; migrações compatíveis; sem credenciais no Git; revisão concluída. Limpar somente arquivos temporários próprios após verificar seu uso. Não apagar banco, volume ou dependência de outro trabalho.
 
 Consulte [escopo](ESCOPO.md), [contrato](CONTRATO_API.md), [backlog do backend](BACKLOG.md) e [backlog do frontend](https://github.com/GenissonEmilio/pricewatch-frontend/blob/main/docs/BACKLOG.md).
+
+[Regras de trabalho paralelo](DESENVOLVIMENTO_PARALELO.md) | [Checklist da versão integrada](VALIDACAO_RELEASE.md)
