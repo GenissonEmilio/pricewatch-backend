@@ -1,0 +1,106 @@
+# Contrato entre coleta, preços e alertas
+
+## Acesso à fonte e execução periódica
+
+A seleção da fonte, as permissões de uso e os valores de frequência, validade e limites dependem da consulta real da [BE-027](https://github.com/GenissonEmilio/pricewatch-backend/issues/24). B2 registra o provedor escolhido, modo de autenticação, evidência sanitizada de acesso, paginação, limites, confiabilidade das datas, domínios autorizados e cobertura de identificação de variante e vendedor. As credenciais ficam na configuração do servidor. O coletor permanece desabilitado enquanto fonte e limites de produção não estiverem configurados.
+
+B1 executa a rotina da BE-030 em intervalos configurados por fonte, com um lease persistido por fonte, renovação e identificador crescente de posse. Escritas de checkpoint e capturas de um processo cujo lease expirou são rejeitadas mesmo que o processo volte a responder. Cada execução limita páginas, itens e tempo. A chamada do provedor fica fora de transações de captura, recebe timeout e respeita limitação de taxa, inclusive o período informado pelo provedor.
+
+O coletor aplica backoff exponencial com jitter e teto configurável para falhas transitórias. Um `429` espera pelo menos o `Retry-After`. Erro de acesso suspende a coleta da fonte até correção operacional. Respostas inválidas ficam sinalizadas para investigação e não alteram dados correntes. Os logs registram fonte, execução, cursor sanitizado, contagens e categoria de falha sem segredos ou payloads brutos.
+
+Para retomada após falha, a execução registra a página normalizada com ID estável e a chave das observações antes de iniciar as capturas. Retentar um lote pendente usa o mesmo conteúdo normalizado, inclusive `fetchedAt`. O cursor avança após persistir as capturas aceitas e registrar itens pendentes de mapeamento ou inválidos. Uma leitura nova começa em outra execução, com nova identificação; quando a fonte oferece um ID imutável de observação, usa-se esse ID para reusar a mesma captura mesmo entre execuções. A captura automática e a escrita administrativa usam a mesma fronteira transacional.
+
+## Interfaces propostas
+
+As assinaturas ilustram as fronteiras em Java 21 para os serviços do Spring Boot. `Observation` e `Snapshot` representam os campos de domínio do [OpenAPI](openapi.yaml). B1 e B2 decidem injeção e armazenamento junto da implementação. A coordenação em JPA deve usar uma única transação compartilhada pelo serviço de captura e pelo avaliador.
+
+```java
+record OfferObservation(
+    String listingExternalId, Optional<String> sellerExternalId, String sellerName,
+    Optional<String> observationExternalId, Optional<String> gtin,
+    Optional<String> model, Map<String, String> variantAttributes,
+    Observation observation
+) {}
+
+sealed interface ProviderResult {
+    record Page(List<OfferObservation> items, Optional<String> nextCursor)
+        implements ProviderResult {}
+    record RateLimited(Optional<Duration> retryAfter) implements ProviderResult {}
+    record Unavailable(boolean retryable) implements ProviderResult {}
+    record AccessDenied() implements ProviderResult {}
+    record InvalidResponse() implements ProviderResult {}
+}
+
+// B2 implementa um adaptador por fonte. O cursor é opaco para B1.
+interface PriceSourceAdapter {
+    String sourceCode();
+    ProviderResult fetchPage(Optional<String> cursor, int limit, Duration timeout);
+}
+
+sealed interface OfferMapping {
+    record Approved(UUID productId, UUID offerId) implements OfferMapping {}
+    record PendingReview() implements OfferMapping {}
+}
+
+interface OfferMappingResolver {
+    OfferMapping resolve(String sourceCode, OfferObservation candidate);
+}
+
+record EligibleProductPrice(
+    UUID productId, UUID offerId, int priceCents, String currency,
+    Instant observedAt, Instant validUntil
+) {}
+
+sealed interface ProductPriceResult {
+    record NotFound() implements ProductPriceResult {}
+    record Found(Optional<EligibleProductPrice> bestPrice) implements ProductPriceResult {}
+}
+
+interface ProductPricingReader {
+    ProductPriceResult getCurrentPrice(UUID productId, Instant asOf);
+}
+
+sealed interface CaptureOrigin {
+    record Collector(String sourceCode, long leaseVersion) implements CaptureOrigin {}
+    record Admin(UUID adminUserId, String reason) implements CaptureOrigin {}
+}
+
+record CaptureCommand(
+    UUID offerId, String idempotencyKey, Observation observation, CaptureOrigin origin
+) {}
+
+record FieldError(String field, String message) {}
+
+sealed interface CaptureResult {
+    record Created(Snapshot snapshot) implements CaptureResult {}
+    record Replayed(Snapshot snapshot) implements CaptureResult {}
+    record IdempotencyConflict() implements CaptureResult {}
+    record NotFound() implements CaptureResult {}
+    record InvalidObservation(List<FieldError> fields) implements CaptureResult {}
+    record LeaseLost() implements CaptureResult {}
+}
+
+interface PriceCaptureWriter {
+    CaptureResult capture(CaptureCommand command);
+}
+
+// O serviço de captura chama a implementação de B1 na transação JPA ativa.
+interface AlertEvaluator {
+    void evaluate(
+        UUID productId,
+        UUID triggerSnapshotId,
+        Instant evaluatedAt,
+        Optional<EligibleProductPrice> bestPrice
+    );
+}
+```
+
+## Regras da fronteira transacional
+
+1. Validar a observação, autorização ou posse do lease e o vínculo vigente com a variante. A chave do anúncio é `(sourceCode, listingExternalId, sellerExternalId)`. Quando a fonte não informa `sellerExternalId`, a chave usa a string vazia nessa posição. Se o identificador do vendedor aparecer em uma captura posterior, a associação com o anúncio já cadastrado exige revisão e preserva o histórico. A equivalência considera atributos conhecidos; ambiguidades ficam pendentes para B2.
+2. Adquirir o controle concorrente por produto, compartilhado com mudanças de estado e alvo de alertas. Registrar a chave pela oferta e pelo tipo de origem com unicidade no banco. Comparar conteúdo canônico dos campos normalizados e, no administrativo, o motivo. Numa repetição, a captura existente é devolvida; conflito de conteúdo não grava nada.
+3. Se houver ID imutável de observação do provedor, reutilizar os campos da primeira ingestão daquela observação para comparar a repetição. Um novo `fetchedAt` para o mesmo fato não é uma mudança de preço. Mudanças incompatíveis no conteúdo de um ID imutável ficam registradas como conflito. Sem ID imutável do provedor, derivar a chave em formato estável a partir da execução, página persistida e anúncio. Assim a mesma tentativa reprocessa a mesma observação, e leituras futuras da mesma oferta podem produzir novas capturas.
+4. Gravar a captura com os dados de origem daquele momento. Se ela promover a última observação da oferta, calcular o menor preço elegível no mesmo contexto transacional e chamar o avaliador de B1. Uma captura antiga é preservada para histórico sem avaliar alertas. Preço, estado do alerta e notificações confirmam juntos. Falha do avaliador reverte toda a gravação. O avaliador usa o preço recebido e não importa o módulo de catálogo.
+5. A transação é curta e não chama provedor ou serviço de notificações externas. As notificações internas possuem garantia de unicidade para o par alerta × captura que disparou. Integração push futura consome a notificação registrada depois da confirmação.
+
+A política de coleta pode ser conferida com um adaptador simulado em testes de paginação, intervalo, backoff, rejeição de lease e retomada. A prova de rollback e unicidade sob concorrência usa PostgreSQL. O aceite da fonte exige uma chamada autorizada real com evidência sanitizada.

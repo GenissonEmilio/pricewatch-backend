@@ -1,0 +1,35 @@
+name: Contrato da API
+
+on:
+  pull_request:
+    paths:
+      - 'docs/openapi.yaml'
+      - 'docs/CONTRATO_API.md'
+      - 'docs/internal-captura.md'
+      - 'tools/contract/**'
+      - '.github/workflows/contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/openapi.yaml'
+      - 'docs/CONTRATO_API.md'
+      - 'docs/internal-captura.md'
+      - 'tools/contract/**'
+      - '.github/workflows/contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/contract/package-lock.json
+      - run: npm ci --prefix tools/contract
+      - run: npm run check --prefix tools/contract
