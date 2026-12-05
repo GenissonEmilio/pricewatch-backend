@@ -51,6 +51,10 @@ Neste notebook, executar builds e testes pelo limitador:
 /home/genissonemilio/.local/bin/codex-build -- ./mvnw --batch-mode --no-transfer-progress verify
 ```
 
+## Trabalho paralelo
+
+Frontend e backend usam o contrato sem bloqueios entre repositórios. O app é testado com mocks HTTP explícitos; a API é testada por HTTP sem exigir telas prontas. Dependências internas de banco e catálogo continuam válidas. Veja [as regras](docs/DESENVOLVIMENTO_PARALELO.md) e [a homologação conjunta da versão](docs/VALIDACAO_RELEASE.md).
+
 ## Estrutura e trabalho em equipe
 
 ```text
