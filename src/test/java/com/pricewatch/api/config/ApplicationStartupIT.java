@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.json.JsonMapper;
 
 class ApplicationStartupIT {
     @Test
@@ -34,6 +35,7 @@ class ApplicationStartupIT {
                 .directory(directory.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
         isolateEnvironment(builder);
         Process process = builder.start();
+        String healthRequestId;
         try (var client = HttpClient.newHttpClient()) {
             var portPattern = Pattern.compile("Tomcat started on port (\\d+)");
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
@@ -52,6 +54,7 @@ class ApplicationStartupIT {
                     HttpResponse.BodyHandlers.ofString());
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.body()).isEqualTo("{\"data\":{\"status\":\"ok\"}}");
+            healthRequestId = response.headers().firstValue("X-Request-Id").orElseThrow();
             var preflight = client.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5))
                     .header("Origin", "https://unexpected.example")
                     .header("Access-Control-Request-Method", "GET")
@@ -64,6 +67,16 @@ class ApplicationStartupIT {
                 process.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
             }
         }
+        var mapper = JsonMapper.builder().build();
+        var healthEvent = Files.readAllLines(log).stream()
+                .filter(line -> line.contains(healthRequestId))
+                .map(mapper::readTree)
+                .findFirst().orElseThrow();
+        assertThat(healthEvent.path("message").asString()).isEqualTo("http_request_completed");
+        assertThat(healthEvent.path("request_id").asString()).isEqualTo(healthRequestId);
+        assertThat(healthEvent.path("route").asString()).isEqualTo("/health");
+        assertThat(healthEvent.path("http_status").asInt()).isEqualTo(200);
+        assertThat(healthEvent.path("duration_ms").isIntegralNumber()).isTrue();
     }
 
     @ParameterizedTest
@@ -102,7 +115,7 @@ class ApplicationStartupIT {
     }
 
     private void isolateEnvironment(ProcessBuilder builder) {
-        builder.environment().keySet().removeIf(key -> key.startsWith("SPRING_")
+        builder.environment().keySet().removeIf(key -> key.startsWith("SPRING_") || key.startsWith("LOGGING_")
                 || List.of("APP_ENV", "DATABASE_URL", "PORT", "HOST", "CORS_ORIGINS", "SERVER_PORT").contains(key));
     }
 }

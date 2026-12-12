@@ -36,6 +36,10 @@ Configuração inválida impede a inicialização antes de abrir a porta. As men
 
 O React Native nativo não depende de CORS. No Android Emulator, a URL costuma ser `http://10.0.2.2:3000/api/v1`; no iOS Simulator, `http://localhost:3000/api/v1`. Em um aparelho físico, use o IP local do computador. O frontend configura sua própria URL; não coloque credenciais do banco no app. Para Expo Web, informe sua origem em `CORS_ORIGINS`. HTTP em builds móveis de desenvolvimento é configurado no frontend; produção usa HTTPS.
 
+## Diagnosticar requisições
+
+Cada requisição à aplicação recebe um `X-Request-Id` gerado pela API. Busque esse ID no evento `http_request_completed` para encontrar método, modelo da rota, status e duração. O evento usa o modelo da rota, como `/products/{id}`, e omite URL bruta, query, cabeçalhos recebidos e corpo. O console emite JSON no formato Logstash por padrão. Os logs de HTTP cobrem as rotas síncronas atuais. A prontidão do PostgreSQL e o diagnóstico do coletor serão ligados às respectivas integrações.
+
 ## Validar e empacotar
 
 ```bash
