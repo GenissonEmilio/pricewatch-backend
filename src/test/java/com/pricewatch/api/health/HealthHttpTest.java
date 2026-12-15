@@ -50,7 +50,7 @@ class HealthHttpTest {
 
     @Test
     void unimplementedBusinessRouteRemainsUnavailable() throws Exception {
-        assertThat(send("/api/v1/products", null, false).statusCode()).isEqualTo(404);
+        assertThat(send("/api/v1/notifications", null, false).statusCode()).isEqualTo(404);
     }
 
     @Test
