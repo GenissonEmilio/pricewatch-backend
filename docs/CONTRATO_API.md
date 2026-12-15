@@ -35,7 +35,7 @@ O [OpenAPI 3.1](openapi.yaml) define rotas, parâmetros, corpos, respostas e exe
 
 ## Captura e operação
 
-- A [interface entre módulos](internal-captura.md) descreve coletor periódico, acesso à fonte, normalização, idempotência e transação.
+- A [interface entre módulos](internal-captura.md) descreve coletor periódico, acesso à fonte, normalização, idempotência e transação. O [modelo de dados](MODELO_DADOS.md) define as tabelas, chaves, índices e retenção que sustentam essas regras.
 - Uma captura administrativa exige `Idempotency-Key`, observação documentada e motivo para auditoria. A fonte e o vendedor vêm do mapeamento existente. O servidor valida URL, moeda, datas e frete, inclusive `observedAt ≤ fetchedAt ≤ agora`, antes de persistir. Quando `observedAtBasis=fetched`, os dois instantes são iguais. Reprocessar exige a observação original; erros do provedor não produzem observações.
 - A primeira gravação devolve `201`. Repetir a mesma chave com conteúdo normalizado idêntico devolve `200` e a captura original. Conteúdo diferente para a mesma chave retorna `409 IDEMPOTENCY_CONFLICT`. O escopo da chave administrativa é a oferta, independentemente do administrador; a chave interna do coletor usa um espaço separado e identifica uma observação da fonte.
 - BE-029 fecha manutenção de produtos, lojas e mapeamentos sob papel de administração. Essas operações preservam o vínculo histórico e tratam correspondências incertas como pendentes para revisão. Os endpoints dessa manutenção serão detalhados com B2.

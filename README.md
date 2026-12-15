@@ -66,6 +66,7 @@ src/main/java/com/pricewatch/api/
   PriceWatchApplication.java    inicialização
   config/                       validação de ambiente e CORS
   health/                       endpoint HTTP de saúde
+  catalog/                      identidade de variantes, anúncios e observações de preço
 src/main/resources/             propriedades e registro da validação inicial
 src/test/                       testes unitários, HTTP e do JAR
 docs/                           escopo, backlog e contrato com React Native
@@ -74,6 +75,7 @@ docs/                           escopo, backlog e contrato com React Native
 Organizar novos módulos por domínio (`auth`, `catalog`, `alerts`, `notifications`, `capture`). Controllers cuidam do HTTP, services das regras e repositories da persistência. A divisão dos módulos de negócio e seus testes será feita nas respectivas issues, sem classes vazias antecipadas.
 
 - [Escopo](docs/ESCOPO.md), [backlog](docs/BACKLOG.md) e [guia de implementação](docs/GUIA_IMPLEMENTACAO.md).
+- [Modelo de dados](docs/MODELO_DADOS.md): entidades, relações, índices, retenção e evolução do schema.
 - [Contrato HTTP](docs/CONTRATO_API.md): as rotas de negócio documentadas são planejadas; esta base implementa somente saúde.
 - [Validação de DTOs e erros HTTP](docs/VALIDACAO_HTTP.md): tipos estritos, constraints, defaults suportados e integração nos próximos módulos.
 - [Como contribuir](CONTRIBUTING.md): uma branch por issue, nomes como `feat/be001-base-springboot`, PR para `main` e revisão de outro integrante.
