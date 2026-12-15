@@ -3,33 +3,58 @@ package com.pricewatch.api.catalog;
 import com.pricewatch.api.shared.dto.PageRequest;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Leituras públicas do catálogo. Cada operação lê um único retrato do banco (REPEATABLE READ) com um único
+ * instante de frescor, então uma captura gravada no meio da consulta não deixa total e itens divergentes.
+ */
 @Service
 public class ProductCatalogService {
     private final ProductSearchRepository products;
+    private final ProductOfferRepository offers;
+    private final CategoryRepository categories;
     private final Clock clock;
 
-    public ProductCatalogService(ProductSearchRepository products, Clock clock) {
+    public ProductCatalogService(ProductSearchRepository products, ProductOfferRepository offers,
+                                 CategoryRepository categories, Clock clock) {
         this.products = products;
+        this.offers = offers;
+        this.categories = categories;
         this.clock = clock;
     }
 
-    /**
-     * Total e página leem o mesmo retrato do banco (REPEATABLE READ) e o mesmo instante de frescor,
-     * então uma captura gravada no meio da consulta não deixa total e itens divergentes.
-     */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public Result search(ProductSearch search, PageRequest page) {
+    public CatalogPage<ProductSummary> search(ProductSearch search, PageRequest page) {
         Instant now = clock.instant();
-        long total = products.count(search, now);
-        long offset = (long) (page.page() - 1) * page.pageSize();
-        List<ProductSummary> items = offset >= total ? List.of() : products.page(search, now, page.pageSize(), offset);
-        return new Result(items, total);
+        return CatalogPage.of(products.count(search, now), page,
+                (limit, offset) -> products.page(search, now, limit, offset));
     }
 
-    public record Result(List<ProductSummary> items, long total) {}
+    /** Vazio quando o ID não existe ou não está publicado. Sem oferta válida, o produto vem com preço vazio. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<ProductSummary> product(UUID id) {
+        return products.findPublished(id, clock.instant());
+    }
+
+    /** Vazio quando a variante não existe ou não está publicada; com variante e sem ofertas, página vazia. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<CatalogPage<ProductOffer>> offers(UUID productId, PageRequest page) {
+        Instant now = clock.instant();
+        if (products.findPublished(productId, now).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(CatalogPage.of(offers.count(productId), page,
+                (limit, offset) -> offers.page(productId, now, limit, offset)));
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public CatalogPage<Category> categories(PageRequest page) {
+        return CatalogPage.of(categories.count(), page, (limit, offset) -> categories.findAllByOrderByNameAscIdAsc(
+                org.springframework.data.domain.PageRequest.of(Math.toIntExact(offset / limit), limit)));
+    }
 }

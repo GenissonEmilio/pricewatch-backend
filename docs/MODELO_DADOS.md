@@ -226,5 +226,7 @@ As rotinas de limpeza são implementadas com a operação (BE-025 e BE-026), sem
 | Frescor e elegibilidade | `catalog/OfferEligibility` | `OfferEligibilityTest` |
 | Ordem das capturas e desempate pelo `uuid` | `catalog/ObservationRank` | `ObservationRankTest` |
 | Mapeamento JPA de `categories` | `catalog/Category`, `catalog/CategoryRepository` (BE-006) | `TransactionBoundariesTest` |
+| Busca, detalhe, ofertas e categorias (leitura pública) | `catalog/ProductCatalogService`, `ProductSearchRepository`, `ProductOfferRepository` (BE-013, BE-014) | `ProductCatalogHttpTest` |
+| Menor preço elegível para alertas (B1) | `catalog/EligiblePriceReader` (BE-014) | `ProductCatalogHttpTest` |
 | Ciclo do alerta | `alerts/AlertPolicy` (BE-011) | `AlertPolicyTest` |
 | Tentativas do coletor | `capture/CollectorRetryPolicy` (BE-030) | `CollectorRetryPolicyTest` |

@@ -17,26 +17,30 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Busca de variantes no PostgreSQL. Filtro, menor preço, contagem e paginação acontecem no banco, com
- * parâmetros nomeados (nenhum valor do cliente é concatenado ao SQL).
+ * Leitura de variantes publicadas no PostgreSQL. Filtro, menor preço, contagem e paginação acontecem no
+ * banco, com parâmetros nomeados (nenhum valor do cliente é concatenado ao SQL).
  */
 @Repository
 public class ProductSearchRepository {
     /**
-     * Menor preço elegível por variante: última observação de cada oferta aprovada, em estoque, com preço,
-     * em BRL e fresca (agora < valid_until). Empate de preço escolhe o menor ID de oferta.
+     * Condição de elegibilidade da última observação de uma oferta (alias o) e sua captura (alias s).
+     * Mesma regra de {@link OfferEligibility#isEligible}; aqui ela precisa existir em SQL para filtrar e ordenar.
      */
-    private static final String FILTERED_PRODUCTS = """
+    static final String ELIGIBLE = """
+            (o.mapping_status = 'approved'
+             AND s.availability = 'in_stock'
+             AND s.price_cents IS NOT NULL
+             AND s.currency = 'BRL'
+             AND s.valid_until > :now)""";
+
+    /** Menor preço elegível por variante. Empate de preço escolhe o menor ID de oferta. */
+    private static final String PUBLISHED_PRODUCTS = """
             WITH eligible AS (
                 SELECT DISTINCT ON (o.product_id)
                        o.product_id, o.id AS offer_id, s.price_cents, s.currency, s.observed_at, s.valid_until
                 FROM offers o
                 JOIN price_snapshots s ON s.id = o.latest_snapshot_id
-                WHERE o.mapping_status = 'approved'
-                  AND s.availability = 'in_stock'
-                  AND s.price_cents IS NOT NULL
-                  AND s.currency = 'BRL'
-                  AND s.valid_until > :now
+                WHERE %s
                 ORDER BY o.product_id, s.price_cents, o.id
             )
             SELECT p.id, p.name, b.name AS brand, p.image_url, p.category_id,
@@ -46,6 +50,9 @@ public class ProductSearchRepository {
             LEFT JOIN brands b ON b.id = p.brand_id
             LEFT JOIN eligible e ON e.product_id = p.id
             WHERE p.status = 'published'
+            """.formatted(ELIGIBLE);
+
+    private static final String FILTERED_PRODUCTS = PUBLISHED_PRODUCTS + """
               AND (CAST(:pattern AS text) IS NULL
                    OR unaccent(lower(p.name)) LIKE unaccent(lower(CAST(:pattern AS text))) ESCAPE '\\')
               AND (CAST(:categoryId AS uuid) IS NULL OR p.category_id = CAST(:categoryId AS uuid))
@@ -61,6 +68,8 @@ public class ProductSearchRepository {
             LIMIT :limit OFFSET :offset
             """;
 
+    private static final String ONE = PUBLISHED_PRODUCTS + "  AND p.id = :id\n";
+
     private static final TypeReference<TreeMap<String, String>> ATTRIBUTES = new TypeReference<>() {};
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -72,19 +81,31 @@ public class ProductSearchRepository {
     }
 
     public long count(ProductSearch search, Instant now) {
-        return jdbc.queryForObject(COUNT, parameters(search, now), Long.class);
+        return jdbc.queryForObject(COUNT, filters(search, now), Long.class);
     }
 
     public List<ProductSummary> page(ProductSearch search, Instant now, int limit, long offset) {
-        MapSqlParameterSource parameters = parameters(search, now)
+        MapSqlParameterSource parameters = filters(search, now)
                 .addValue("limit", limit, Types.INTEGER)
                 .addValue("offset", offset, Types.BIGINT);
         return jdbc.query(PAGE, parameters, (row, index) -> toSummary(row));
     }
 
-    private static MapSqlParameterSource parameters(ProductSearch search, Instant now) {
+    /** Vazio quando o ID não existe ou a variante não está publicada; nos dois casos o cliente vê 404. */
+    public Optional<ProductSummary> findPublished(UUID id, Instant now) {
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("now", timestamp(now), Types.TIMESTAMP_WITH_TIMEZONE)
+                .addValue("id", id, Types.OTHER);
+        return jdbc.query(ONE, parameters, (row, index) -> toSummary(row)).stream().findFirst();
+    }
+
+    static OffsetDateTime timestamp(Instant instant) {
+        return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
+    private static MapSqlParameterSource filters(ProductSearch search, Instant now) {
         return new MapSqlParameterSource()
-                .addValue("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)
+                .addValue("now", timestamp(now), Types.TIMESTAMP_WITH_TIMEZONE)
                 .addValue("pattern", search.likePattern(), Types.VARCHAR)
                 .addValue("categoryId", search.categoryId(), Types.OTHER)
                 .addValue("minPrice", search.minPriceCents(), Types.INTEGER)
@@ -92,21 +113,14 @@ public class ProductSearchRepository {
     }
 
     private ProductSummary toSummary(ResultSet row) throws SQLException {
-        Optional<ProductSummary.LowestPrice> lowest = Optional.ofNullable(row.getObject("offer_id", UUID.class))
-                .map(offerId -> lowestPrice(row, offerId));
+        UUID offerId = row.getObject("offer_id", UUID.class);
+        Optional<EligiblePrice> lowest = offerId == null ? Optional.empty() : Optional.of(new EligiblePrice(
+                offerId, row.getInt("price_cents"), row.getString("currency"),
+                row.getObject("observed_at", OffsetDateTime.class).toInstant(),
+                row.getObject("valid_until", OffsetDateTime.class).toInstant()));
         return new ProductSummary(row.getObject("id", UUID.class), row.getString("name"),
                 Optional.ofNullable(row.getString("brand")), Optional.ofNullable(row.getString("image_url")),
                 row.getObject("category_id", UUID.class),
                 json.readValue(row.getString("variant_attributes"), ATTRIBUTES), lowest);
-    }
-
-    private static ProductSummary.LowestPrice lowestPrice(ResultSet row, UUID offerId) {
-        try {
-            return new ProductSummary.LowestPrice(offerId, row.getInt("price_cents"), row.getString("currency"),
-                    row.getObject("observed_at", OffsetDateTime.class).toInstant(),
-                    row.getObject("valid_until", OffsetDateTime.class).toInstant());
-        } catch (SQLException exception) {
-            throw new IllegalStateException("Falha ao ler o menor preço elegível.", exception);
-        }
     }
 }
