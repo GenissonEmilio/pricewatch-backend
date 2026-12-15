@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pricewatch.api.catalog.VariantAttributes;
 import com.pricewatch.api.catalog.VariantIdentity;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -17,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.jar.JarFile;
+import java.util.regex.Pattern;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.flywaydb.core.api.MigrationVersion;
@@ -30,10 +33,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Migrações e dados de teste contra PostgreSQL real. Cada teste usa um banco novo no mesmo servidor. */
 class DatabaseMigrationsIT {
-    static final String POSTGRES_IMAGE = "postgres:17.11";
     private static final String MIGRATIONS = "classpath:db/migration";
     private static final String FIXTURES = "classpath:db/fixtures";
     private static final String PROMOTE_SCRIPT = "/tmp/promover-admin.sql";
+    private static final Pattern DOCUMENTED_INDEX = Pattern.compile("^\\| `([a-z_]+_idx)` \\|");
     private static final List<String> FIXTURE_TABLES = List.of(
             "users", "categories", "brands", "products", "sources", "sellers", "offers", "price_snapshots", "alerts");
 
@@ -41,7 +44,7 @@ class DatabaseMigrationsIT {
 
     @BeforeAll
     static void startPostgres() {
-        postgres = new PostgreSQLContainer(POSTGRES_IMAGE);
+        postgres = new PostgreSQLContainer(TestDatabase.POSTGRES_IMAGE);
         postgres.start();
         postgres.copyFileToContainer(MountableFile.forHostPath(Path.of("tools/db/promover-admin.sql")), PROMOTE_SCRIPT);
     }
@@ -60,8 +63,8 @@ class DatabaseMigrationsIT {
         var result = migrations(database).load().migrate();
 
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(2);
-        assertThat(result.targetSchemaVersion).isEqualTo("2");
+        assertThat(result.migrationsExecuted).isEqualTo(4);
+        assertThat(result.targetSchemaVersion).isEqualTo("4");
         migrations(database).load().validate();
         assertThat(tables(database)).containsExactlyInAnyOrder(
                 "users", "auth_sessions", "refresh_tokens", "categories", "brands", "products", "sources", "sellers",
@@ -102,8 +105,8 @@ class DatabaseMigrationsIT {
 
         var result = migrations(database).load().migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(1);
-        assertThat(result.targetSchemaVersion).isEqualTo("2");
+        assertThat(result.migrationsExecuted).isEqualTo(3);
+        assertThat(result.targetSchemaVersion).isEqualTo("4");
         assertThat(queryString(database, "SELECT email FROM users")).isEqualTo("ana@example.com");
         assertThat(queryString(database, "SELECT price_cents || ' ' || currency FROM price_snapshots"))
                 .isEqualTo("9990 BRL");
@@ -116,6 +119,70 @@ class DatabaseMigrationsIT {
         assertThatThrownBy(() -> execute(database,
                 "UPDATE price_snapshots SET collector_run_id = '00000000-0000-0000-0000-000000000099'"))
                 .isInstanceOf(SQLException.class).hasMessageContaining("price_snapshots_collector_run_fk");
+    }
+
+    @Test
+    void upgradeToTheSearchIndexesKeepsTheDataAndBuildsValidIndexes() throws SQLException {
+        String database = newDatabase();
+        migrations(database).target(MigrationVersion.fromVersion("3")).locations(MIGRATIONS, FIXTURES)
+                .placeholders(Map.of("environment", "test")).load().migrate();
+        Map<String, Long> before = fixtureCounts(database);
+        String productsBefore = queryString(database, "SELECT string_agg(id || name, ',' ORDER BY id) FROM products");
+
+        var result = migrationsWithTestData(database, "test").migrate();
+
+        assertThat(result.migrationsExecuted).isEqualTo(1);
+        assertThat(result.targetSchemaVersion).isEqualTo("4");
+        assertThat(fixtureCounts(database)).isEqualTo(before);
+        assertThat(queryString(database, "SELECT string_agg(id || name, ',' ORDER BY id) FROM products"))
+                .isEqualTo(productsBefore);
+        assertThat(queryString(database, """
+                SELECT string_agg(i.relname || ':' || x.indisvalid, ',' ORDER BY i.relname)
+                FROM pg_index x JOIN pg_class i ON i.oid = x.indexrelid
+                WHERE i.relname IN ('products_search_trgm_idx', 'price_snapshots_eligible_idx',
+                                    'price_snapshots_collector_run_idx')
+                """)).isEqualTo("price_snapshots_collector_run_idx:true,price_snapshots_eligible_idx:true,"
+                + "products_search_trgm_idx:true");
+        assertThat(queryString(database, "SELECT catalog_search_text('Câmera ÉPSILON')")).isEqualTo("camera epsilon");
+    }
+
+    @Test
+    void backupRestoresIntoAnEmptyDatabaseAtTheSameVersion() throws Exception {
+        String original = newDatabase();
+        migrationsWithTestData(original, "test").migrate();
+        String restored = newDatabase();
+        String dump = "/tmp/" + original + ".dump";
+
+        ExecResult backup = postgres.execInContainer("pg_dump", "-U", postgres.getUsername(), "--format=custom",
+                "--file=" + dump, original);
+        ExecResult restore = postgres.execInContainer("pg_restore", "-U", postgres.getUsername(), "--no-owner",
+                "--exit-on-error", "--dbname=" + restored, dump);
+
+        assertThat(backup.getExitCode()).as(backup.getStderr()).isZero();
+        assertThat(restore.getExitCode()).as(restore.getStderr()).isZero();
+        assertThat(fixtureCounts(restored)).isEqualTo(fixtureCounts(original));
+        migrations(restored).load().validate();
+        assertThat(migrations(restored).load().info().current().getVersion().getVersion()).isEqualTo("4");
+        assertThat(queryString(restored, "SELECT catalog_search_text('Câmera')")).isEqualTo("camera");
+        assertThat(queryString(restored, "SELECT count(*) FROM offers WHERE latest_snapshot_id IS NOT NULL"))
+                .isEqualTo(queryString(original, "SELECT count(*) FROM offers WHERE latest_snapshot_id IS NOT NULL"));
+    }
+
+    @Test
+    void documentedIndexesAreExactlyTheOnesTheMigrationsCreate() throws Exception {
+        String database = newDatabase();
+        migrations(database).load().migrate();
+        // Índices que não sustentam PRIMARY KEY nem UNIQUE declarados como restrição.
+        String created = queryString(database, """
+                SELECT string_agg(i.relname, ',' ORDER BY i.relname)
+                FROM pg_index x
+                JOIN pg_class i ON i.oid = x.indexrelid
+                JOIN pg_namespace n ON n.oid = i.relnamespace
+                WHERE n.nspname = 'public' AND i.relname <> 'flyway_schema_history_s_idx'
+                  AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = x.indexrelid)
+                """);
+
+        assertThat(String.join(",", documentedIndexes())).isEqualTo(created);
     }
 
     @Test
@@ -216,9 +283,29 @@ class DatabaseMigrationsIT {
 
             assertThat(entries).contains(
                     "BOOT-INF/classes/db/migration/V1__conta_catalogo_capturas_alertas.sql",
-                    "BOOT-INF/classes/db/migration/V2__execucao_do_coletor.sql");
+                    "BOOT-INF/classes/db/migration/V2__execucao_do_coletor.sql",
+                    "BOOT-INF/classes/db/migration/V3__busca_sem_acentos.sql",
+                    "BOOT-INF/classes/db/migration/V4__indices_de_busca_e_retencao.sql");
             assertThat(entries).noneMatch(name -> name.contains("fixtures") || name.contains("afterMigrate"));
         }
+    }
+
+    /** Nomes da tabela "Índices e acessos" de docs/MODELO_DADOS.md, em ordem alfabética. */
+    private static List<String> documentedIndexes() throws IOException {
+        List<String> lines = Files.readAllLines(Path.of("docs/MODELO_DADOS.md"));
+        int start = lines.indexOf("## Índices e acessos");
+        assertThat(start).as("seção Índices e acessos").isNotNegative();
+        List<String> names = new ArrayList<>();
+        for (String line : lines.subList(start + 1, lines.size())) {
+            if (line.startsWith("## ")) {
+                break;
+            }
+            var match = DOCUMENTED_INDEX.matcher(line);
+            if (match.find()) {
+                names.add(match.group(1));
+            }
+        }
+        return names.stream().sorted().toList();
     }
 
     private static ExecResult promote(String database, String email) throws Exception {
