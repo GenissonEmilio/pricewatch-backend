@@ -87,7 +87,7 @@ class ApplicationStartupIT {
              var rows = connection.createStatement().executeQuery(
                      "SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history")) {
             rows.next();
-            assertThat(rows.getString(1)).as("migrações aplicadas pelo JAR na inicialização").isEqualTo("1,2,3");
+            assertThat(rows.getString(1)).as("migrações aplicadas pelo JAR na inicialização").isEqualTo("1,2,3,4");
         }
     }
 

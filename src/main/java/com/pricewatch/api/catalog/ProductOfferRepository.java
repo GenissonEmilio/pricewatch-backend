@@ -24,10 +24,10 @@ public class ProductOfferRepository {
             WHERE o.product_id = :productId AND o.mapping_status = 'approved'
             """;
 
-    private static final String COUNT = "SELECT count(*) " + APPROVED_OFFERS;
+    static final String COUNT = "SELECT count(*) " + APPROVED_OFFERS;
 
     /** Elegíveis primeiro, por preço e ID; as demais depois, só por ID (preços de moedas diferentes não se comparam). */
-    private static final String PAGE = """
+    static final String PAGE = """
             SELECT o.id, o.product_id, seller.id AS seller_id, seller.name AS seller_name,
                    source.code AS source_code, source.name AS source_name,
                    s.price_cents, s.currency, s.shipping_status, s.shipping_amount_cents, s.shipping_delivery_scope,
