@@ -25,10 +25,10 @@ public class PriceHistoryRepository {
               AND (CAST(:offerId AS uuid) IS NULL OR s.offer_id = CAST(:offerId AS uuid))
             """;
 
-    private static final String COUNT = "SELECT count(*) " + WINDOW;
+    static final String COUNT = "SELECT count(*) " + WINDOW;
 
     /** Mais recente primeiro; o ID desempata capturas no mesmo instante e estabiliza a paginação. */
-    private static final String PAGE = """
+    static final String PAGE = """
             SELECT s.id, s.offer_id, s.seller_id, s.seller_name, source.code AS source_code,
                    source.name AS source_name, s.price_cents, s.currency, s.shipping_status,
                    s.shipping_amount_cents, s.shipping_delivery_scope, s.availability, s.source_url,
@@ -55,7 +55,7 @@ public class PriceHistoryRepository {
         return jdbc.query(PAGE, parameters, (row, index) -> toPoint(row));
     }
 
-    private static MapSqlParameterSource parameters(UUID productId, PriceHistoryQuery query, Instant now) {
+    static MapSqlParameterSource parameters(UUID productId, PriceHistoryQuery query, Instant now) {
         return new MapSqlParameterSource()
                 .addValue("productId", productId, Types.OTHER)
                 .addValue("offerId", query.offerId(), Types.OTHER)
