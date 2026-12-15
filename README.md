@@ -47,13 +47,35 @@ Cada requisição à aplicação recebe um `X-Request-Id` gerado pela API. Busqu
 java -jar target/pricewatch-api-0.0.1-SNAPSHOT.jar
 ```
 
-`verify` compila, executa testes de configuração, DTOs e HTTP e testa a recusa de configuração inválida pelo JAR real. Os testes usam configuração própria, sem `.env`, sem banco e sem provedor de preços. O CI executa o mesmo comando com até dois processadores visíveis e um fork de testes.
+`verify` compila, executa testes de configuração, DTOs e HTTP e testa a recusa de configuração inválida pelo JAR real. Os testes usam configuração própria, sem `.env` e sem provedor de preços. `DatabaseMigrationsIT` aplica as migrações num PostgreSQL 17.11 descartável por Testcontainers, então o `verify` precisa do Docker em execução; o restante não usa banco. O CI executa o mesmo comando com até dois processadores visíveis e um fork de testes.
 
 Neste notebook, executar builds e testes pelo limitador:
 
 ```bash
 /home/genissonemilio/.local/bin/codex-build -- ./mvnw --batch-mode --no-transfer-progress verify
 ```
+
+## Banco de dados local
+
+As migrações Flyway ficam em `src/main/resources/db/migration` e seguem o [modelo de dados](docs/MODELO_DADOS.md). A API ainda não conecta ao banco: a conexão e a execução das migrações na inicialização entram na BE-006. Até lá, aplique-as pelo plugin do Maven.
+
+```bash
+# 1. Acrescente ao .env uma senha local para o container (não reutilize senhas reais)
+#    POSTGRES_PASSWORD=...
+docker compose up -d --wait db
+
+# 2. Aplique as migrações. Com -Pdados-de-teste, carrega também os dados fictícios
+export FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/pricewatch FLYWAY_USER=pricewatch
+export FLYWAY_PASSWORD="$POSTGRES_PASSWORD"
+./mvnw -Pdados-de-teste flyway:migrate
+./mvnw flyway:info
+```
+
+- **Atualizar** é só rodar `flyway:migrate` de novo: aplica as versões pendentes e preserva os dados. O `clean` está desabilitado; não apague o volume como rotina de atualização.
+- **Dados de teste** (`src/test/resources/db/fixtures`) são fictícios, têm IDs fixos e podem ser carregados quantas vezes quiser sem duplicar. Eles ficam fora do JAR e recusam qualquer `environment` que não seja `development` ou `test`.
+- **Produção** recebe somente as migrações versionadas. Nenhuma migração cria contas.
+- **Administrador:** cadastre a conta normalmente e promova-a com `psql "<url>" -v email=<e-mail> -f tools/db/promover-admin.sql`. O script não recebe senha, recusa e-mail sem conta e não muda nada quando repetido.
+- `POSTGRES_PORT` muda a porta local (padrão 5432), que fica ligada só a `127.0.0.1`.
 
 ## Trabalho paralelo
 
@@ -67,8 +89,10 @@ src/main/java/com/pricewatch/api/
   config/                       validação de ambiente e CORS
   health/                       endpoint HTTP de saúde
   catalog/                      identidade de variantes, anúncios e observações de preço
-src/main/resources/             propriedades e registro da validação inicial
-src/test/                       testes unitários, HTTP e do JAR
+src/main/resources/             propriedades, registro da validação inicial e db/migration (Flyway)
+src/test/                       testes unitários, HTTP, do JAR e das migrações; dados de teste em resources/db/fixtures
+tools/db/                       scripts de operação do banco (promoção de administrador)
+compose.yaml                    PostgreSQL local de desenvolvimento
 docs/                           escopo, backlog e contrato com React Native
 ```
 

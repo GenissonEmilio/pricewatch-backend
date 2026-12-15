@@ -213,7 +213,7 @@ As rotinas de limpeza são implementadas com a operação (BE-025 e BE-026), sem
 3. **Expandir e contrair:** adicionar a coluna como nula → preencher em lote → aplicar `NOT NULL` ou `CHECK` numa versão seguinte. Renomear é adicionar, copiar e remover em releases separadas.
 4. `CREATE INDEX CONCURRENTLY` em tabelas grandes fica numa migração própria e sem transação (`executeInTransaction=false`).
 5. Cada migração é testada contra PostgreSQL real a partir do schema anterior com dados, e não só do zero (BE-004 e BE-018).
-6. Plano inicial para a BE-004: `V1` cria conta, catálogo, ofertas, capturas, alertas e notificações; `V2` cria as tabelas do coletor. Dados de teste ficam fora das migrações versionadas.
+6. Versões atuais (BE-004): `V1__conta_catalogo_capturas_alertas.sql` cria conta, catálogo, ofertas, capturas, alertas e notificações. `V2__execucao_do_coletor.sql` cria as tabelas do coletor e liga `price_snapshots.collector_run_id` às execuções. Os dados de teste são um callback `afterMigrate` em `src/test/resources/db/fixtures`, fora das migrações versionadas e do JAR. `DatabaseMigrationsIT` verifica banco vazio, atualização da V1 para a V2 com dados, carga repetida sem duplicar, recusa em produção e `clean` bloqueado.
 
 ## Correspondência com o código
 
