@@ -367,7 +367,7 @@ paths:
   /products/{id}/price-history:
     get:
       operationId: listPriceHistory
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Catálogo]
       summary: Consultar capturas reais por período com opção de filtrar a oferta
       parameters:

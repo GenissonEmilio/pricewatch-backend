@@ -1,15 +1,10 @@
 package com.pricewatch.api.catalog;
 
-import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -29,10 +24,10 @@ public class ProductOfferRepository {
             WHERE o.product_id = :productId AND o.mapping_status = 'approved'
             """;
 
-    private static final String COUNT = "SELECT count(*) " + APPROVED_OFFERS;
+    static final String COUNT = "SELECT count(*) " + APPROVED_OFFERS;
 
     /** Elegíveis primeiro, por preço e ID; as demais depois, só por ID (preços de moedas diferentes não se comparam). */
-    private static final String PAGE = """
+    static final String PAGE = """
             SELECT o.id, o.product_id, seller.id AS seller_id, seller.name AS seller_name,
                    source.code AS source_code, source.name AS source_name,
                    s.price_cents, s.currency, s.shipping_status, s.shipping_amount_cents, s.shipping_delivery_scope,
@@ -68,8 +63,8 @@ public class ProductOfferRepository {
      * elegível vem de {@link OfferEligibility} e precisa coincidir com a ordem calculada no banco.
      */
     private static ProductOffer toOffer(ResultSet row, Instant now) throws SQLException {
-        Observation latest = observation(row);
-        Instant validUntil = instant(row, "valid_until");
+        Observation latest = ObservationRows.observation(row);
+        Instant validUntil = ObservationRows.instant(row, "valid_until");
         boolean eligible = OfferEligibility.isEligible(OfferEligibility.MappingStatus.APPROVED, latest, validUntil, now);
         if (eligible != row.getBoolean("eligible")) {
             throw new IllegalStateException("Elegibilidade divergente entre banco e domínio na oferta "
@@ -79,23 +74,5 @@ public class ProductOfferRepository {
                 new ProductOffer.Seller(row.getObject("seller_id", UUID.class), row.getString("seller_name")),
                 new ProductOffer.Source(row.getString("source_code"), row.getString("source_name")),
                 latest, validUntil, OfferEligibility.freshness(validUntil, now), eligible);
-    }
-
-    private static Observation observation(ResultSet row) throws SQLException {
-        int price = row.getInt("price_cents");
-        OptionalInt priceCents = row.wasNull() ? OptionalInt.empty() : OptionalInt.of(price);
-        Observation.Shipping shipping = "quoted".equals(row.getString("shipping_status"))
-                ? new Observation.Shipping.Quoted(row.getInt("shipping_amount_cents"),
-                        row.getString("shipping_delivery_scope"))
-                : new Observation.Shipping.Unknown();
-        return new Observation(priceCents, Optional.ofNullable(row.getString("currency")), shipping,
-                Observation.Availability.valueOf(row.getString("availability").toUpperCase(Locale.ROOT)),
-                URI.create(row.getString("source_url")), instant(row, "observed_at"),
-                Observation.TimeBasis.valueOf(row.getString("observed_at_basis").toUpperCase(Locale.ROOT)),
-                instant(row, "fetched_at"));
-    }
-
-    private static Instant instant(ResultSet row, String column) throws SQLException {
-        return row.getObject(column, OffsetDateTime.class).toInstant();
     }
 }
