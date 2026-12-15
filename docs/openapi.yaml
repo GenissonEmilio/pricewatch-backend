@@ -272,7 +272,7 @@ paths:
   /categories:
     get:
       operationId: listCategories
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Catálogo]
       summary: Listar categorias do catálogo
       parameters:
@@ -328,7 +328,7 @@ paths:
   /products/{id}:
     get:
       operationId: getProduct
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Catálogo]
       summary: Consultar uma variante e seu menor preço elegível
       parameters:
@@ -347,7 +347,7 @@ paths:
   /products/{id}/offers:
     get:
       operationId: listProductOffers
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Catálogo]
       summary: Listar últimas observações das ofertas equivalentes
       parameters:
@@ -367,7 +367,7 @@ paths:
   /products/{id}/price-history:
     get:
       operationId: listPriceHistory
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Catálogo]
       summary: Consultar capturas reais por período com opção de filtrar a oferta
       parameters:
