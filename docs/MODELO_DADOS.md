@@ -76,7 +76,7 @@ erDiagram
 
 **Identidade estável.** A `equivalence_key` é o SHA-256 de uma codificação versionada (`v1`) de categoria, marca, modelo e atributos normalizados: NFC, espaços únicos, minúsculas e chaves em ordem. **O nome não participa.** Sem modelo nem atributos, a variante é recusada, porque o título sozinho não identifica nada. Dois anúncios "iPhone 15" de 128 GB e de 256 GB geram chaves diferentes. "Preto" e "preto" geram a mesma. Mudar o algoritmo exige um novo prefixo (`v2`) e uma migração que recalcule as chaves. Renomear o produto não muda o `id` nem a chave.
 
-Índices: `(category_id, status)`. A busca por texto (`pg_trgm` em `name`) é decidida na BE-013 com o plano de consulta medido.
+Índices: `(category_id, status)` e, desde a V4, GIN trigram em `catalog_search_text(name)` para variantes publicadas (ver [Índices e acessos](#índices-e-acessos)).
 
 ## Fontes, lojas e ofertas (módulos `catalog` e `capture`, B2)
 
@@ -193,11 +193,59 @@ As transições já estão em `AlertPolicy`. Ausência de preço elegível, falh
 - **collector_checkpoints**: `source_id PK`, `cursor text null`, `run_id`, `updated_at`. Só avança depois de as capturas aceitas e as pendências da página estarem gravadas.
 - **collector_item_issues**: `id`, `run_id`, `page_id`, `listing_external_id varchar(255) null`, `category text CHECK (IN ('pending_mapping','invalid_observation'))`, `field_errors jsonb null`, `created_at`. **Nunca guarda payload bruto nem segredos.**
 
+## Índices e acessos
+
+Os índices abaixo são todos os que as migrações criam, fora os que sustentam `PRIMARY KEY` e `UNIQUE` declarados como restrição. `DatabaseMigrationsIT.documentedIndexesAreExactlyTheOnesTheMigrationsCreate` compara esta tabela com o banco migrado: índice novo sem linha aqui, ou linha sem índice, quebra o build.
+
+| Índice | Migração | Acesso real que atende |
+| --- | --- | --- |
+| `auth_sessions_user_idx` | V1 | Sessões de uma conta (B1). |
+| `refresh_tokens_one_current_idx` | V1 | Único parcial: no máximo um token vigente por sessão (B1). |
+| `categories_name_idx` | V1 | Único em `lower(name)`: sem categorias repetidas por maiúsculas. |
+| `products_gtin_idx` | V1 | Único parcial: um GTIN pertence a uma variante. |
+| `products_category_status_idx` | V1 | `GET /products?categoryId=` (estratégia por variante). |
+| `products_search_trgm_idx` | V4 | `GET /products?q=` com 3+ caracteres: GIN trigram em `catalog_search_text(name)`, só publicadas. |
+| `sellers_external_idx` | V1 | Único parcial: vendedor da fonte pelo ID externo. |
+| `offers_approved_product_idx` | V1 | Ofertas, detalhe, leitor de preço do B1 e busca por variante. |
+| `offer_mapping_events_offer_idx` | V1 | Auditoria do mapeamento de uma oferta. |
+| `price_snapshots_provider_observation_idx` | V1 | Único parcial: o mesmo fato da fonte gera uma captura (BE-016). |
+| `price_snapshots_offer_order_idx` | V1 | Última observação e histórico de uma oferta (BE-016). |
+| `price_snapshots_product_history_idx` | V1 | `GET /products/{id}/price-history`, já na ordem `observed_at DESC, id DESC`. |
+| `price_snapshots_eligible_idx` | V4 | Menor preço de todo o catálogo (estratégia global): só capturas em estoque, BRL, com preço, por `valid_until`. |
+| `price_snapshots_collector_run_idx` | V4 | Retenção: apagar uma execução do coletor faz `SET NULL` só nas capturas dela. |
+| `alerts_user_product_idx` | V1 | Único parcial: um alerta não excluído por usuário e variante (B1). |
+| `alerts_active_product_idx` | V1 | Alertas ativos de uma variante na avaliação da captura (B1). |
+| `notifications_user_recent_idx` | V1 | Notificações recentes de um usuário (B1). |
+| `notifications_user_unread_idx` | V1 | Não lidas de um usuário (B1). |
+| `collector_runs_source_idx` | V2 | Execuções recentes de uma fonte. |
+
+### Planos de consulta medidos (BE-018)
+
+`CatalogQueryPlansIT` executa `EXPLAIN (ANALYZE, BUFFERS)` sobre o SQL real dos repositórios, num PostgreSQL 17 com dados em memória e o catálogo sintético de `src/test/resources/db/volume/catalogo_em_volume.sql`: 20 mil variantes, 80 mil ofertas e 480 mil capturas cobrindo 90 dias. O teste falha se qualquer consulta varrer `price_snapshots` inteira ou deixar de usar o índice esperado. Os tempos variam com a máquina; os abaixo são de uma execução local e servem de ordem de grandeza.
+
+| Consulta | Plano | Tempo |
+| --- | --- | --- |
+| Busca sem filtro ou só com preço (página 1 ou 900) | Estratégia global: `price_snapshots_eligible_idx` + hash join com ofertas | 60–90 ms |
+| Busca com `q` de 3+ caracteres | Estratégia por variante: `products_search_trgm_idx`, depois `offers_approved_product_idx` por variante | 2–15 ms |
+| Busca por categoria, com ou sem preço | Estratégia por variante: `products_category_status_idx` + `offers_approved_product_idx` | 7–10 ms |
+| Total sem filtro de preço | Só `products` (a junção do preço é removida pelo planner) | 4 ms |
+| Detalhe, ofertas | `products_pkey`, `offers_approved_product_idx` | < 1 ms |
+| Histórico 30/90 dias, total e por oferta | `price_snapshots_product_history_idx`, sem ordenação extra | < 1 ms |
+
+**Por que duas estratégias.** O menor preço elegível depende de `agora`, então não fica guardado. Calcular para todo o catálogo de uma vez (global) é o melhor quando nenhum filtro reduz as variantes. Calcular por variante (`LATERAL ... LIMIT 1`) é dez vezes mais rápido com categoria ou termo de busca, mas sem filtro custou 645 ms no mesmo volume. `ProductSearchRepository.strategyFor` escolhe por variante com `categoryId` ou `q` de 3+ caracteres. As duas usam a mesma condição de elegibilidade e o mesmo desempate, e `bothLowestPriceStrategiesReturnTheSamePagesAndTotals` confere páginas e totais iguais no volume.
+
+**Limites conhecidos.**
+
+- **Busca global:** o custo cresce com as capturas frescas e elegíveis (cerca de 33 mil no volume medido), não com o histórico. Se a busca sem filtro passar de ~300 ms em produção, o próximo passo é guardar o menor preço por variante na gravação da captura (BE-016/017). Isso não é feito agora porque muda a fronteira transacional da captura.
+- **Paginação por `OFFSET`:** o custo é o mesmo da página 1 enquanto o cálculo do preço domina; `pageSize` vai até 50.
+- **Termo curto:** com 1 ou 2 caracteres não há trigrama; a busca usa a estratégia global e filtra o nome em memória.
+- **Dicionário do `unaccent`:** `catalog_search_text` fixa o dicionário padrão para o índice ser válido. Se o dicionário do servidor mudar, `REINDEX INDEX products_search_trgm_idx`.
+
 ## Retenção
 
 | Dado | Retenção | Motivo |
 | --- | --- | --- |
-| `price_snapshots`, `offer_mapping_events` | Indefinida na primeira versão | É o histórico do produto, e notificações apontam para capturas. O volume é medido na BE-018; se crescer, particionar por mês em `observed_at` antes de apagar qualquer coisa. |
+| `price_snapshots`, `offer_mapping_events` | Indefinida na primeira versão | É o histórico do produto, e notificações apontam para capturas. Medido na BE-018: cerca de 600 bytes por captura, com índices (480 mil capturas: tabela 139 MB e índices 129 MB, `CatalogQueryPlansIT`). Um milhão de capturas ocupam perto de 0,6 GB. Ao passar de ~10 milhões de linhas, particionar por mês em `observed_at` antes de apagar qualquer coisa; o histórico consultado pelo app vai só até 90 dias. |
 | `refresh_tokens`, `auth_sessions` | Apagadas 30 dias depois de `expires_at` ou `revoked_at` | O contrato guarda as rotações até a família expirar; a folga serve para investigar uma reutilização detectada. |
 | `collector_runs`, `collector_pages`, `collector_item_issues` | 90 dias | Diagnóstico operacional. Não contêm payloads. Capturas mantêm `collector_run_id` com `ON DELETE SET NULL`. |
 | `notifications` | Enquanto a conta existir | Histórico do usuário. Lidas há mais de 365 dias podem ser apagadas por rotina de operação. |
@@ -213,7 +261,7 @@ As rotinas de limpeza são implementadas com a operação (BE-025 e BE-026), sem
 3. **Expandir e contrair:** adicionar a coluna como nula → preencher em lote → aplicar `NOT NULL` ou `CHECK` numa versão seguinte. Renomear é adicionar, copiar e remover em releases separadas.
 4. `CREATE INDEX CONCURRENTLY` em tabelas grandes fica numa migração própria e sem transação (`executeInTransaction=false`).
 5. Cada migração é testada contra PostgreSQL real a partir do schema anterior com dados, e não só do zero (BE-004 e BE-018).
-6. Plano inicial para a BE-004: `V1` cria conta, catálogo, ofertas, capturas, alertas e notificações; `V2` cria as tabelas do coletor. Dados de teste ficam fora das migrações versionadas.
+6. Versões atuais: `V1__conta_catalogo_capturas_alertas.sql` cria conta, catálogo, ofertas, capturas, alertas e notificações (BE-004). `V2__execucao_do_coletor.sql` cria as tabelas do coletor e liga `price_snapshots.collector_run_id` às execuções (BE-004). `V3__busca_sem_acentos.sql` cria a extensão `unaccent` para a busca do catálogo (BE-013). `V4__indices_de_busca_e_retencao.sql` cria `pg_trgm`, a função `catalog_search_text` e os índices medidos na BE-018. Os dados de teste são um callback `afterMigrate` em `src/test/resources/db/fixtures`, fora das migrações versionadas e do JAR. `DatabaseMigrationsIT` verifica banco vazio, atualização da V1 até a última versão com dados, atualização da V3 para a V4 com os dados de teste preservados e índices válidos, backup e restauração com `pg_dump`/`pg_restore`, índices documentados iguais aos criados, carga repetida sem duplicar, recusa em produção e `clean` bloqueado. Procedimento de atualização e restauração: [OPERACAO_BANCO.md](OPERACAO_BANCO.md).
 
 ## Correspondência com o código
 
@@ -225,5 +273,9 @@ As rotinas de limpeza são implementadas com a operação (BE-025 e BE-026), sem
 | Moeda, URL HTTPS, frete, centavos e datas da observação | `catalog/Observation` | `ObservationTest` |
 | Frescor e elegibilidade | `catalog/OfferEligibility` | `OfferEligibilityTest` |
 | Ordem das capturas e desempate pelo `uuid` | `catalog/ObservationRank` | `ObservationRankTest` |
+| Mapeamento JPA de `categories` | `catalog/Category`, `catalog/CategoryRepository` (BE-006) | `TransactionBoundariesTest` |
+| Busca, detalhe, ofertas e categorias (leitura pública) | `catalog/ProductCatalogService`, `ProductSearchRepository`, `ProductOfferRepository` (BE-013, BE-014) | `ProductCatalogHttpTest` |
+| Histórico por janela, oferta e loja registrada | `catalog/PriceHistoryRepository`, `PriceHistoryQuery` (BE-015) | `PriceHistoryHttpTest` |
+| Menor preço elegível para alertas (B1) | `catalog/EligiblePriceReader` (BE-014) | `ProductCatalogHttpTest` |
 | Ciclo do alerta | `alerts/AlertPolicy` (BE-011) | `AlertPolicyTest` |
 | Tentativas do coletor | `capture/CollectorRetryPolicy` (BE-030) | `CollectorRetryPolicyTest` |

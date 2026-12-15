@@ -2,12 +2,14 @@ package com.pricewatch.api.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pricewatch.api.persistence.TestDatabase;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.sql.DriverManager;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,16 +22,19 @@ import tools.jackson.databind.json.JsonMapper;
 
 class ApplicationStartupIT {
     @Test
-    void packagedJarReadsDotEnvAndServesHttpWithoutADatabase() throws Exception {
+    void packagedJarReadsDotEnvMigratesTheDatabaseAndServesHttp() throws Exception {
+        var database = TestDatabase.shared();
         Path directory = Path.of(System.getProperty("test.working.directory"), "valid-config").toAbsolutePath();
         Files.createDirectories(directory);
         Files.writeString(directory.resolve(".env"), """
                 APP_ENV=test
-                DATABASE_URL=jdbc:postgresql://localhost:5432/pricewatch_test
+                DATABASE_URL=%s
+                DATABASE_USERNAME=%s
+                DATABASE_PASSWORD=%s
                 PORT=0
                 HOST=127.0.0.1
                 CORS_ORIGINS=
-                """);
+                """.formatted(database.getJdbcUrl(), database.getUsername(), database.getPassword()));
         Path log = directory.resolve("application.log");
         var builder = new ProcessBuilder(javaCommand())
                 .directory(directory.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
@@ -77,6 +82,37 @@ class ApplicationStartupIT {
         assertThat(healthEvent.path("route").asString()).isEqualTo("/health");
         assertThat(healthEvent.path("http_status").asInt()).isEqualTo(200);
         assertThat(healthEvent.path("duration_ms").isIntegralNumber()).isTrue();
+        try (var connection = DriverManager.getConnection(
+                database.getJdbcUrl(), database.getUsername(), database.getPassword());
+             var rows = connection.createStatement().executeQuery(
+                     "SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history")) {
+            rows.next();
+            assertThat(rows.getString(1)).as("migrações aplicadas pelo JAR na inicialização").isEqualTo("1,2,3,4");
+        }
+    }
+
+    @Test
+    void packagedJarStopsBeforeServingWhenTheDatabaseIsUnreachable() throws Exception {
+        Path directory = Path.of(System.getProperty("test.working.directory")).toAbsolutePath();
+        Files.createDirectories(directory);
+        Path log = directory.resolve("unreachable-database.log");
+        var command = new ArrayList<>(javaCommand());
+        command.addAll(List.of("--spring.config.import=", "--APP_ENV=test", "--PORT=0",
+                "--DATABASE_URL=jdbc:postgresql://127.0.0.1:1/pricewatch", "--DATABASE_USERNAME=pricewatch",
+                "--DATABASE_PASSWORD=FAKE_SECRET"));
+        var builder = new ProcessBuilder(command).directory(directory.toFile())
+                .redirectErrorStream(true).redirectOutput(log.toFile());
+        isolateEnvironment(builder);
+        Process process = builder.start();
+        try {
+            assertThat(process.waitFor(30, TimeUnit.SECONDS)).as("JAR should stop without a database").isTrue();
+            assertThat(process.exitValue()).isNotZero();
+            assertThat(Files.readString(log)).doesNotContain("FAKE_SECRET", "Tomcat started");
+        } finally {
+            if (process.isAlive()) {
+                process.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
+            }
+        }
     }
 
     @ParameterizedTest
@@ -116,6 +152,7 @@ class ApplicationStartupIT {
 
     private void isolateEnvironment(ProcessBuilder builder) {
         builder.environment().keySet().removeIf(key -> key.startsWith("SPRING_") || key.startsWith("LOGGING_")
-                || List.of("APP_ENV", "DATABASE_URL", "PORT", "HOST", "CORS_ORIGINS", "SERVER_PORT").contains(key));
+                || List.of("APP_ENV", "DATABASE_URL", "DATABASE_USERNAME", "DATABASE_PASSWORD", "DATABASE_POOL_SIZE",
+                        "PORT", "HOST", "CORS_ORIGINS", "SERVER_PORT").contains(key));
     }
 }
