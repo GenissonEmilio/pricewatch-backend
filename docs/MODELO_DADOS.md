@@ -225,5 +225,6 @@ As rotinas de limpeza são implementadas com a operação (BE-025 e BE-026), sem
 | Moeda, URL HTTPS, frete, centavos e datas da observação | `catalog/Observation` | `ObservationTest` |
 | Frescor e elegibilidade | `catalog/OfferEligibility` | `OfferEligibilityTest` |
 | Ordem das capturas e desempate pelo `uuid` | `catalog/ObservationRank` | `ObservationRankTest` |
+| Mapeamento JPA de `categories` | `catalog/Category`, `catalog/CategoryRepository` (BE-006) | `TransactionBoundariesTest` |
 | Ciclo do alerta | `alerts/AlertPolicy` (BE-011) | `AlertPolicyTest` |
 | Tentativas do coletor | `capture/CollectorRetryPolicy` (BE-030) | `CollectorRetryPolicyTest` |

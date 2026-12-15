@@ -30,7 +30,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Migrações e dados de teste contra PostgreSQL real. Cada teste usa um banco novo no mesmo servidor. */
 class DatabaseMigrationsIT {
-    static final String POSTGRES_IMAGE = "postgres:17.11";
     private static final String MIGRATIONS = "classpath:db/migration";
     private static final String FIXTURES = "classpath:db/fixtures";
     private static final String PROMOTE_SCRIPT = "/tmp/promover-admin.sql";
@@ -41,7 +40,7 @@ class DatabaseMigrationsIT {
 
     @BeforeAll
     static void startPostgres() {
-        postgres = new PostgreSQLContainer(POSTGRES_IMAGE);
+        postgres = new PostgreSQLContainer(TestDatabase.POSTGRES_IMAGE);
         postgres.start();
         postgres.copyFileToContainer(MountableFile.forHostPath(Path.of("tools/db/promover-admin.sql")), PROMOTE_SCRIPT);
     }
