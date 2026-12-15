@@ -290,7 +290,7 @@ paths:
   /products:
     get:
       operationId: listProducts
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Catálogo]
       summary: Buscar variantes publicadas por termo, categoria ou menor preço elegível
       parameters:

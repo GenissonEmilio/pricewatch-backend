@@ -104,6 +104,6 @@ Organizar novos módulos por domínio (`auth`, `catalog`, `alerts`, `notificatio
 - [Escopo](docs/ESCOPO.md), [backlog](docs/BACKLOG.md) e [guia de implementação](docs/GUIA_IMPLEMENTACAO.md).
 - [Modelo de dados](docs/MODELO_DADOS.md): entidades, relações, índices, retenção e evolução do schema.
 - [Persistência e transações](docs/PERSISTENCIA.md): JPA, repositories, pool único e regras de `@Transactional`.
-- [Contrato HTTP](docs/CONTRATO_API.md): as rotas de negócio documentadas são planejadas; esta base implementa somente saúde.
+- [Contrato HTTP](docs/CONTRATO_API.md): `x-implementation` no OpenAPI indica o que já existe; hoje, saúde e a busca do catálogo (`GET /products`).
 - [Validação de DTOs e erros HTTP](docs/VALIDACAO_HTTP.md): tipos estritos, constraints, defaults suportados e integração nos próximos módulos.
 - [Como contribuir](CONTRIBUTING.md): uma branch por issue, nomes como `feat/be001-base-springboot`, PR para `main` e revisão de outro integrante.

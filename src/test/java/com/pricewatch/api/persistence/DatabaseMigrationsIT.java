@@ -59,8 +59,8 @@ class DatabaseMigrationsIT {
         var result = migrations(database).load().migrate();
 
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(2);
-        assertThat(result.targetSchemaVersion).isEqualTo("2");
+        assertThat(result.migrationsExecuted).isEqualTo(3);
+        assertThat(result.targetSchemaVersion).isEqualTo("3");
         migrations(database).load().validate();
         assertThat(tables(database)).containsExactlyInAnyOrder(
                 "users", "auth_sessions", "refresh_tokens", "categories", "brands", "products", "sources", "sellers",
@@ -101,8 +101,8 @@ class DatabaseMigrationsIT {
 
         var result = migrations(database).load().migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(1);
-        assertThat(result.targetSchemaVersion).isEqualTo("2");
+        assertThat(result.migrationsExecuted).isEqualTo(2);
+        assertThat(result.targetSchemaVersion).isEqualTo("3");
         assertThat(queryString(database, "SELECT email FROM users")).isEqualTo("ana@example.com");
         assertThat(queryString(database, "SELECT price_cents || ' ' || currency FROM price_snapshots"))
                 .isEqualTo("9990 BRL");
@@ -215,7 +215,8 @@ class DatabaseMigrationsIT {
 
             assertThat(entries).contains(
                     "BOOT-INF/classes/db/migration/V1__conta_catalogo_capturas_alertas.sql",
-                    "BOOT-INF/classes/db/migration/V2__execucao_do_coletor.sql");
+                    "BOOT-INF/classes/db/migration/V2__execucao_do_coletor.sql",
+                    "BOOT-INF/classes/db/migration/V3__busca_sem_acentos.sql");
             assertThat(entries).noneMatch(name -> name.contains("fixtures") || name.contains("afterMigrate"));
         }
     }

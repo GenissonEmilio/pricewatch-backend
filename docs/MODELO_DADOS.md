@@ -76,7 +76,7 @@ erDiagram
 
 **Identidade estável.** A `equivalence_key` é o SHA-256 de uma codificação versionada (`v1`) de categoria, marca, modelo e atributos normalizados: NFC, espaços únicos, minúsculas e chaves em ordem. **O nome não participa.** Sem modelo nem atributos, a variante é recusada, porque o título sozinho não identifica nada. Dois anúncios "iPhone 15" de 128 GB e de 256 GB geram chaves diferentes. "Preto" e "preto" geram a mesma. Mudar o algoritmo exige um novo prefixo (`v2`) e uma migração que recalcule as chaves. Renomear o produto não muda o `id` nem a chave.
 
-Índices: `(category_id, status)`. A busca por texto (`pg_trgm` em `name`) é decidida na BE-013 com o plano de consulta medido.
+Índices: `(category_id, status)`. A busca por texto usa `unaccent(lower(name)) LIKE` sem índice próprio na primeira versão; um índice `pg_trgm` sobre essa expressão fica para a revisão de índices da BE-018, com o volume real do catálogo.
 
 ## Fontes, lojas e ofertas (módulos `catalog` e `capture`, B2)
 
@@ -213,7 +213,7 @@ As rotinas de limpeza são implementadas com a operação (BE-025 e BE-026), sem
 3. **Expandir e contrair:** adicionar a coluna como nula → preencher em lote → aplicar `NOT NULL` ou `CHECK` numa versão seguinte. Renomear é adicionar, copiar e remover em releases separadas.
 4. `CREATE INDEX CONCURRENTLY` em tabelas grandes fica numa migração própria e sem transação (`executeInTransaction=false`).
 5. Cada migração é testada contra PostgreSQL real a partir do schema anterior com dados, e não só do zero (BE-004 e BE-018).
-6. Versões atuais (BE-004): `V1__conta_catalogo_capturas_alertas.sql` cria conta, catálogo, ofertas, capturas, alertas e notificações. `V2__execucao_do_coletor.sql` cria as tabelas do coletor e liga `price_snapshots.collector_run_id` às execuções. Os dados de teste são um callback `afterMigrate` em `src/test/resources/db/fixtures`, fora das migrações versionadas e do JAR. `DatabaseMigrationsIT` verifica banco vazio, atualização da V1 para a V2 com dados, carga repetida sem duplicar, recusa em produção e `clean` bloqueado.
+6. Versões atuais (BE-004): `V1__conta_catalogo_capturas_alertas.sql` cria conta, catálogo, ofertas, capturas, alertas e notificações. `V2__execucao_do_coletor.sql` cria as tabelas do coletor e liga `price_snapshots.collector_run_id` às execuções. `V3__busca_sem_acentos.sql` cria a extensão `unaccent` para a busca do catálogo (BE-013). Os dados de teste são um callback `afterMigrate` em `src/test/resources/db/fixtures`, fora das migrações versionadas e do JAR. `DatabaseMigrationsIT` verifica banco vazio, atualização da V1 para a V2 com dados, carga repetida sem duplicar, recusa em produção e `clean` bloqueado.
 
 ## Correspondência com o código
 
