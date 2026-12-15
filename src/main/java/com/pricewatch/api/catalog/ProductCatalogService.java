@@ -17,13 +17,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProductCatalogService {
     private final ProductSearchRepository products;
     private final ProductOfferRepository offers;
+    private final PriceHistoryRepository history;
     private final CategoryRepository categories;
     private final Clock clock;
 
     public ProductCatalogService(ProductSearchRepository products, ProductOfferRepository offers,
-                                 CategoryRepository categories, Clock clock) {
+                                 PriceHistoryRepository history, CategoryRepository categories, Clock clock) {
         this.products = products;
         this.offers = offers;
+        this.history = history;
         this.categories = categories;
         this.clock = clock;
     }
@@ -50,6 +52,20 @@ public class ProductCatalogService {
         }
         return Optional.of(CatalogPage.of(offers.count(productId), page,
                 (limit, offset) -> offers.page(productId, now, limit, offset)));
+    }
+
+    /**
+     * Vazio quando a variante não existe ou não está publicada. Sem capturas na janela (ou de outra oferta
+     * no filtro offerId), página vazia.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<CatalogPage<PricePoint>> history(UUID productId, PriceHistoryQuery query, PageRequest page) {
+        Instant now = clock.instant();
+        if (products.findPublished(productId, now).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(CatalogPage.of(history.count(productId, query, now), page,
+                (limit, offset) -> history.page(productId, query, now, limit, offset)));
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

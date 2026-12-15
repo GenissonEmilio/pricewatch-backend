@@ -45,6 +45,14 @@ public class ProductController {
                 .orElseThrow(ProductController::notFound);
     }
 
+    /** Capturas por observedAt e ID decrescentes; cada ponto traz sua oferta e loja para o app separar séries. */
+    @GetMapping("/{id}/price-history")
+    public PageEnvelope<SnapshotResponse> history(@PathVariable UUID id, @Valid @ModelAttribute PriceHistoryQuery query,
+                                                  @Valid @ModelAttribute PageRequest page) {
+        return catalog.history(id, query, page).map(points -> envelope(points, page, SnapshotResponse::from))
+                .orElseThrow(ProductController::notFound);
+    }
+
     static <T, R> PageEnvelope<R> envelope(CatalogPage<T> result, PageRequest page, Function<T, R> mapper) {
         return new PageEnvelope<>(result.items().stream().map(mapper).toList(),
                 new PageEnvelope.Meta(page.page(), page.pageSize(), result.total()));
@@ -79,6 +87,15 @@ public class ProductController {
             return new OfferResponse(offer.id(), offer.productId(), offer.seller(), offer.source(),
                     ObservationResponse.from(offer.latest()), offer.validUntil(), lower(offer.freshness()),
                     offer.eligible());
+        }
+    }
+
+    /** Schema Snapshot: um ponto do histórico com a loja e a fonte registradas na captura. */
+    public record SnapshotResponse(UUID id, UUID offerId, ProductOffer.Seller seller, ProductOffer.Source source,
+                                   ObservationResponse observation) {
+        static SnapshotResponse from(PricePoint point) {
+            return new SnapshotResponse(point.id(), point.offerId(), point.seller(), point.source(),
+                    ObservationResponse.from(point.observation()));
         }
     }
 
