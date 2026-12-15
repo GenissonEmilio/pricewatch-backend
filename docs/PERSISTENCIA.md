@@ -44,3 +44,8 @@ Um único `HikariDataSource` (`pricewatch`), com no máximo `DATABASE_POOL_SIZE`
 - O banco é compartilhado entre os testes: cada teste grava dados com identificação própria e apaga o que criou.
 - `TransactionBoundariesTest` comprova migração na subida, pool único, commit, rollback por exceção, rollback por violação de restrição no serviço interno, recusa de operação interna sem transação e mesma transação/conexão entre os dois serviços.
 - `DatabaseMigrationsIT` cuida de migrações, dados de teste e promoção de administrador; `ApplicationStartupIT` sobe o JAR real contra o banco.
+
+## Leitura do preço elegível para B1
+
+A avaliação de alertas usa `catalog/EligiblePriceReader#lowestEligiblePrice(productId)`. Ela devolve `Optional<EligiblePrice>` (oferta, preço em centavos, `BRL`, `observedAt`, `validUntil`) com a mesma consulta de `GET /products/{id}`. O resultado é vazio quando não há oferta elegível agora ou quando a variante não existe ou não está publicada. Pelo contrato, ausência de preço não dispara nem rearma alerta. O instante vem do bean `Clock` da aplicação. O método participa da transação de quem chama (`@Transactional(readOnly = true)`, propagação padrão); fora de uma transação, abre uma só de leitura.
+
