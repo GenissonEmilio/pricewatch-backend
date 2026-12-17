@@ -13,11 +13,11 @@ import java.util.OptionalInt;
  * Converte as colunas de uma captura (price_snapshots) no record de domínio {@link Observation}, que revalida
  * URL, moeda, frete e datas. Usado pela oferta atual e pelo histórico.
  */
-final class ObservationRows {
+public final class ObservationRows {
     private ObservationRows() {
     }
 
-    static Observation observation(ResultSet row) throws SQLException {
+    public static Observation observation(ResultSet row) throws SQLException {
         int price = row.getInt("price_cents");
         OptionalInt priceCents = row.wasNull() ? OptionalInt.empty() : OptionalInt.of(price);
         Observation.Shipping shipping = "quoted".equals(row.getString("shipping_status"))
@@ -31,7 +31,7 @@ final class ObservationRows {
                 instant(row, "fetched_at"));
     }
 
-    static Instant instant(ResultSet row, String column) throws SQLException {
+    public static Instant instant(ResultSet row, String column) throws SQLException {
         return row.getObject(column, OffsetDateTime.class).toInstant();
     }
 }
