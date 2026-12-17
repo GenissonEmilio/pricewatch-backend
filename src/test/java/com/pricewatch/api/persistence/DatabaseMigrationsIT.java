@@ -44,7 +44,7 @@ class DatabaseMigrationsIT {
 
     @BeforeAll
     static void startPostgres() {
-        postgres = new PostgreSQLContainer(TestDatabase.POSTGRES_IMAGE);
+        postgres = TestDatabase.isolated();
         postgres.start();
         postgres.copyFileToContainer(MountableFile.forHostPath(Path.of("tools/db/promover-admin.sql")), PROMOTE_SCRIPT);
     }

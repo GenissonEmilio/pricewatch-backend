@@ -41,7 +41,7 @@ class CatalogQueryPlansIT {
     @BeforeAll
     static void loadVolume() throws SQLException, IOException {
         // Dados em memória: o volume não depende do disco da máquina ou do runner de CI.
-        postgres = new PostgreSQLContainer(TestDatabase.POSTGRES_IMAGE)
+        postgres = TestDatabase.isolated()
                 .withTmpFs(Map.of("/var/lib/postgresql/data", "rw"));
         postgres.start();
         Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())

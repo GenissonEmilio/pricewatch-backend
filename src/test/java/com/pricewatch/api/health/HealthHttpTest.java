@@ -44,6 +44,13 @@ class HealthHttpTest {
     }
 
     @Test
+    void readinessChecksTheRealPostgresConnection() throws Exception {
+        var response = send("/api/v1/health/ready", null, false);
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo("{\"data\":{\"status\":\"ready\"}}");
+    }
+
+    @Test
     void routesRequireTheVersionPrefix() throws Exception {
         assertThat(send("/health", null, false).statusCode()).isEqualTo(404);
     }
