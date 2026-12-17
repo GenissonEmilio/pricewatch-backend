@@ -7,7 +7,7 @@ O [OpenAPI 3.1](openapi.yaml) define rotas, parâmetros, corpos, respostas e exe
 - O prefixo é `/api/v1`. IDs são UUIDs, instantes usam ISO 8601 UTC com sufixo `Z` e valores monetários usam inteiros na menor unidade da moeda. BRL é a moeda comparada no MVP.
 - Um recurso vem em `data`. Listas usam `data` e `meta` com `page`, `pageSize` e `total` após os filtros. A primeira página é 1 e o tamanho padrão é 20, com máximo 50. Páginas além do fim retornam `200` com lista vazia e o total filtrado.
 - Entradas inválidas retornam `400`; corpos JSON rejeitam campos desconhecidos. Erros usam `error.code`, `error.message` e, quando aplicável, `error.fields`, uma lista de pares `field` e `message`. O app toma decisões por `code`, pois a mensagem pode variar. Conflitos de integridade ou idempotência retornam `409`.
-- Catálogo, saúde, cadastro e login são públicos. Refresh e logout recebem `refreshToken` no corpo JSON. `GET /users/me`, alertas, notificações e administração usam `Authorization: Bearer <accessToken>`. Token ausente, inválido ou vencido retorna `401`; uma conta autenticada sem papel administrativo recebe `403` nas rotas de administração. Recurso ausente, de outro usuário ou fora da variante consultada retorna o mesmo `404`.
+- Catálogo, saúde, cadastro e login são públicos. Refresh e logout recebem `refreshToken` no corpo JSON. `GET /users/me`, alertas, notificações, dispositivos e administração usam `Authorization: Bearer <accessToken>`. Token ausente, inválido ou vencido retorna `401`; uma conta autenticada sem papel administrativo recebe `403` nas rotas de administração. Recurso ausente, de outro usuário ou fora da variante consultada retorna o mesmo `404`.
 
 ## Conta e sessão
 
@@ -33,7 +33,13 @@ O [OpenAPI 3.1](openapi.yaml) define rotas, parâmetros, corpos, respostas e exe
 - Uma criação, mudança efetiva de alvo ou reativação arma a avaliação. Repetir o mesmo PATCH preserva estado e timestamps. Pausar impede avaliação; se preço e status mudarem juntos, vale o estado final. A primeira avaliação acontece na próxima atualização corrente aceita para o produto, inclusive quando a observação vem de outra loja. Consultas HTTP, passagem do tempo e replay idempotente não disparam avaliação.
 - Com alerta ativo e armado, menor preço elegível **menor ou igual** ao alvo gera uma notificação e desarma a regra. Uma nova avaliação com menor preço **acima** do alvo rearma. Ausência de preço elegível, falha da fonte e expiração não rearmam nem disparam a regra.
 - O intervalo mínimo proposto é **24 horas**, configurável em BE-011. Alterações de alvo e reativação preservam `lastTriggeredAt`. Se uma atualização atende ao alvo durante o intervalo, o alerta permanece armado. A próxima atualização corrente que ainda atenda ao alvo após o intervalo pode disparar. Estado e notificação são persistidos juntos.
-- Uma notificação grava o preço, alvo, moeda, IDs e instante da observação usados no disparo. `readAt: null` representa uma notificação não lida. O PATCH de leitura mantém o primeiro instante de leitura em chamadas repetidas. Push e registro de dispositivos ficam na BE-032.
+- Uma notificação grava o preço, alvo, moeda, IDs e instante da observação usados no disparo. `readAt: null` representa uma notificação não lida. O PATCH de leitura mantém o primeiro instante de leitura em chamadas repetidas.
+
+## Dispositivos e push
+
+- Após obter permissão do sistema, o app envia `POST /devices` com `expoPushToken` e `platform` (`android` ou `ios`). O identificador retornado em `data.id` é o mesmo em repetições na sessão. Um token vinculado a outra sessão ativa retorna `409 CONFLICT`.
+- Para retirar a permissão ou substituir um token, o app usa `DELETE /devices/{id}`. A resposta é `204` também quando o vínculo já está ausente. O logout desvincula os dispositivos da sessão, inclusive quando o app não chamou o DELETE. Uma sessão vencida ou revogada retorna `401` nessas rotas.
+- O push contém `data.type` (`price_target_reached`), `data.notificationId` e `data.productId`. O app usa `notificationId` para reconhecer repetições e confirma a própria sessão antes de abrir o produto correspondente. A [operação de push](PUSH.md) descreve a fila e a entrega pelo Expo.
 
 ## Captura e operação
 

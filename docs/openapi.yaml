@@ -269,6 +269,51 @@ paths:
         '400': { $ref: '#/components/responses/InvalidInput' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /devices:
+    post:
+      operationId: registerPushDevice
+      x-implementation: implemented
+      tags: [Notificações]
+      summary: Vincular um dispositivo à sessão autenticada
+      description: Cadastre depois da permissão no aparelho. Repetir o cadastro do mesmo token na sessão preserva o ID.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushDeviceRegistration' }
+            example: { expoPushToken: 'ExpoPushToken[exemplo-ficticio]', platform: android }
+      responses:
+        '200':
+          description: Dispositivo vinculado à sessão
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushDeviceEnvelope' }
+              example:
+                data: { id: '00000000-0000-4000-8000-000000000001' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: Token vinculado a outra sessão ativa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              example:
+                error: { code: CONFLICT, message: A operação conflita com o estado atual. }
+  /devices/{id}:
+    delete:
+      operationId: removePushDevice
+      x-implementation: implemented
+      tags: [Notificações]
+      summary: Desvincular um dispositivo da sessão autenticada
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      responses:
+        '204':
+          description: Vínculo removido ou ausente na sessão autenticada
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /categories:
     get:
       operationId: listCategories
@@ -830,6 +875,30 @@ components:
         - { $ref: '#/components/schemas/Notification' }
         - properties:
             readAt: { $ref: '#/components/schemas/UtcDateTime' }
+    PushDeviceRegistration:
+      type: object
+      required: [expoPushToken, platform]
+      additionalProperties: false
+      properties:
+        expoPushToken:
+          type: string
+          writeOnly: true
+          maxLength: 255
+          pattern: '^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]{1,236}\]$'
+        platform:
+          type: string
+          enum: [android, ios]
+    PushDeviceEnvelope:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [id]
+          additionalProperties: false
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
     Category:
       type: object
       required: [id, name]
