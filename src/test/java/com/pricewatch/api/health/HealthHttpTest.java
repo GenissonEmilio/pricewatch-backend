@@ -56,8 +56,8 @@ class HealthHttpTest {
     }
 
     @Test
-    void unimplementedBusinessRouteRemainsUnavailable() throws Exception {
-        assertThat(send("/api/v1/notifications", null, false).statusCode()).isEqualTo(404);
+    void privateBusinessRouteRequiresAuthentication() throws Exception {
+        assertThat(send("/api/v1/notifications", null, false).statusCode()).isEqualTo(401);
     }
 
     @Test

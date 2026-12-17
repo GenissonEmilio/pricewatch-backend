@@ -2,10 +2,10 @@ package com.pricewatch.api.shared.http;
 
 import java.util.List;
 
-final class HttpErrors {
+public final class HttpErrors {
     private HttpErrors() {}
 
-    static ErrorEnvelope forStatus(int status) {
+    public static ErrorEnvelope forStatus(int status) {
         return switch (status) {
             case 400 -> validation(List.of());
             case 401 -> of("UNAUTHORIZED", "Autenticação necessária.");
@@ -28,7 +28,7 @@ final class HttpErrors {
                 "VALIDATION_ERROR", "Entrada inválida.", fields));
     }
 
-    static ErrorEnvelope of(String code, String message) {
+    public static ErrorEnvelope of(String code, String message) {
         return new ErrorEnvelope(new ErrorEnvelope.ErrorDetail(code, message, List.of()));
     }
 }

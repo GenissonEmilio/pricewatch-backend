@@ -3,6 +3,7 @@ package com.pricewatch.api.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pricewatch.api.persistence.TestDatabase;
+import com.pricewatch.api.persistence.TestDatabaseInitializer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.net.URI;
@@ -31,10 +32,12 @@ class ApplicationStartupIT {
                 DATABASE_URL=%s
                 DATABASE_USERNAME=%s
                 DATABASE_PASSWORD=%s
+                JWT_SIGNING_KEY=%s
                 PORT=0
                 HOST=127.0.0.1
                 CORS_ORIGINS=
-                """.formatted(database.getJdbcUrl(), database.getUsername(), database.getPassword()));
+                """.formatted(database.getJdbcUrl(), database.getUsername(), database.getPassword(),
+                        TestDatabaseInitializer.JWT_TEST_KEY));
         Path log = directory.resolve("application.log");
         var builder = new ProcessBuilder(javaCommand())
                 .directory(directory.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
@@ -99,7 +102,7 @@ class ApplicationStartupIT {
         var command = new ArrayList<>(javaCommand());
         command.addAll(List.of("--spring.config.import=", "--APP_ENV=test", "--PORT=0",
                 "--DATABASE_URL=jdbc:postgresql://127.0.0.1:1/pricewatch", "--DATABASE_USERNAME=pricewatch",
-                "--DATABASE_PASSWORD=FAKE_SECRET"));
+                "--DATABASE_PASSWORD=FAKE_SECRET", "--JWT_SIGNING_KEY=" + TestDatabaseInitializer.JWT_TEST_KEY));
         var builder = new ProcessBuilder(command).directory(directory.toFile())
                 .redirectErrorStream(true).redirectOutput(log.toFile());
         isolateEnvironment(builder);
@@ -153,6 +156,6 @@ class ApplicationStartupIT {
     private void isolateEnvironment(ProcessBuilder builder) {
         builder.environment().keySet().removeIf(key -> key.startsWith("SPRING_") || key.startsWith("LOGGING_")
                 || List.of("APP_ENV", "DATABASE_URL", "DATABASE_USERNAME", "DATABASE_PASSWORD", "DATABASE_POOL_SIZE",
-                        "PORT", "HOST", "CORS_ORIGINS", "SERVER_PORT").contains(key));
+                        "PORT", "HOST", "CORS_ORIGINS", "SERVER_PORT", "JWT_SIGNING_KEY").contains(key));
     }
 }
