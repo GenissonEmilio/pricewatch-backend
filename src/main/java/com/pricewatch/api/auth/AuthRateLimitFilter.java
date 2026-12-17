@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -23,10 +24,12 @@ final class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final long WINDOW_NANOS = Duration.ofMinutes(1).toNanos();
 
     private final JsonMapper json;
+    private final LongSupplier nanoTime;
     private final Map<Operation, Window> windows = new EnumMap<>(Operation.class);
 
-    AuthRateLimitFilter(JsonMapper json) {
+    AuthRateLimitFilter(JsonMapper json, LongSupplier nanoTime) {
         this.json = json;
+        this.nanoTime = nanoTime;
     }
 
     @Override
@@ -35,7 +38,7 @@ final class AuthRateLimitFilter extends OncePerRequestFilter {
         if ("POST".equals(request.getMethod())) {
             for (var operation : Operation.values()) {
                 if (operation.path.matches(request)) {
-                    long delay = retryAfter(operation, request.getRemoteAddr(), System.nanoTime());
+                    long delay = retryAfter(operation, request.getRemoteAddr());
                     if (delay > 0) {
                         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
                         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -51,7 +54,8 @@ final class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     // Only admitted calls add state. The per-operation aggregate cap bounds the number of peers in a window.
-    synchronized long retryAfter(Operation operation, String peer, long now) {
+    synchronized long retryAfter(Operation operation, String peer) {
+        long now = nanoTime.getAsLong();
         var window = windows.get(operation);
         if (window == null || now - window.startedAt >= WINDOW_NANOS) {
             window = new Window(now);

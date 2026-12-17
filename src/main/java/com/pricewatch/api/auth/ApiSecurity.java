@@ -21,6 +21,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -34,7 +35,12 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableWebSecurity
 class ApiSecurity {
     @Bean
-    SecurityFilterChain priceWatchSecurityFilterChain(HttpSecurity http, AccessTokens accessTokens, JsonMapper json) {
+    JwtDecoder jwtDecoder(AccessTokens accessTokens) {
+        return accessTokens.decoder();
+    }
+
+    @Bean
+    SecurityFilterChain priceWatchSecurityFilterChain(HttpSecurity http, JwtDecoder decoder, JsonMapper json) {
         var admin = PathPatternRequestMatcher.pathPattern("/admin/**");
         var account = new OrRequestMatcher(PathPatternRequestMatcher.pathPattern("/users/me"),
                 PathPatternRequestMatcher.pathPattern("/alerts/**"),
@@ -65,9 +71,9 @@ class ApiSecurity {
                         .authenticationEntryPoint((request, response, failure) ->
                                 unauthorized(json, request, response))
                         .authenticationConverter(request -> privateRoutes.matches(request) ? bearer.convert(request) : null)
-                        .jwt(options -> options.decoder(accessTokens.decoder())
+                        .jwt(options -> options.decoder(decoder)
                                 .jwtAuthenticationConverter(ApiSecurity::authenticate)))
-                .addFilterAfter(new AuthRateLimitFilter(json), CorsFilter.class)
+                .addFilterAfter(new AuthRateLimitFilter(json, System::nanoTime), CorsFilter.class)
                 .build();
     }
 

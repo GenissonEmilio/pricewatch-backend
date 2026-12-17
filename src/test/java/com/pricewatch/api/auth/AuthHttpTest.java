@@ -36,7 +36,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "APP_ENV=test", "DATABASE_URL=jdbc:postgresql://localhost:5432/pricewatch_test", "spring.config.import="
+        "APP_ENV=test", "DATABASE_URL=jdbc:postgresql://localhost:5432/pricewatch_test", "spring.config.import=",
+        "CORS_ORIGINS=https://app.example"
 })
 @Import({AuthHttpTest.TestClockConfiguration.class, AuthHttpTest.AdminProbe.class})
 class AuthHttpTest {
@@ -105,7 +106,11 @@ class AuthHttpTest {
             assertError(response, 401, "UNAUTHORIZED");
             assertThat(response.headers().firstValue("WWW-Authenticate")).contains("Bearer");
         }
-        assertError(get("/users/me", "invalid"), 401, "UNAUTHORIZED");
+        var browserRequest = HttpRequest.newBuilder(request("/users/me", null, "invalid"),
+                (name, value) -> true).header("Origin", "https://app.example").build();
+        var browserResponse = client.send(browserRequest, HttpResponse.BodyHandlers.ofString());
+        assertError(browserResponse, 401, "UNAUTHORIZED");
+        assertThat(browserResponse.headers().firstValue("Access-Control-Allow-Origin")).contains("https://app.example");
         assertThat(get("/health", "invalid").statusCode()).isEqualTo(200);
         assertThat(get("/no-such-route", null).statusCode()).isEqualTo(404);
 
