@@ -227,6 +227,7 @@ class CollectorScheduler {
 
     private Result call(Run run, PriceSourceAdapter adapter, PriceSourceAdapter.FetchRequest request)
             throws InterruptedException {
+        long deadline = System.nanoTime() + request.timeout().toNanos();
         Future<Result> future;
         try {
             future = requests.submit(() -> {
@@ -237,10 +238,12 @@ class CollectorScheduler {
                     if (!store.mayFetch(run)) {
                         throw new LeaseLost();
                     }
-                    if (Thread.currentThread().isInterrupted()) {
+                    Duration timeLeft = remaining(deadline);
+                    if (timeLeft.isZero() || Thread.currentThread().isInterrupted()) {
                         return new Result.Unavailable(true);
                     }
-                    return adapter.fetchPage(request);
+                    return adapter.fetchPage(new PriceSourceAdapter.FetchRequest(request.cursor(), request.limit(),
+                            timeLeft, request.allowedHosts()));
                 } finally {
                     activeRequests.remove(run.sourceId());
                 }
@@ -249,7 +252,7 @@ class CollectorScheduler {
             return new Result.Unavailable(true);
         }
         try {
-            Result result = future.get(request.timeout().toNanos(), TimeUnit.NANOSECONDS);
+            Result result = future.get(remaining(deadline).toNanos(), TimeUnit.NANOSECONDS);
             return result == null ? new Result.InvalidResponse() : result;
         } catch (TimeoutException timeout) {
             future.cancel(true);

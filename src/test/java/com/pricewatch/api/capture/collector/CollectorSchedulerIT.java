@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pricewatch.api.capture.PriceCaptureService;
-import com.pricewatch.api.catalog.Observation;
 import com.pricewatch.api.capture.collector.PriceSourceAdapter.FetchRequest;
 import com.pricewatch.api.capture.collector.PriceSourceAdapter.Item;
 import com.pricewatch.api.capture.collector.PriceSourceAdapter.Result;
+import com.pricewatch.api.catalog.Observation;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,6 +17,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -73,10 +76,22 @@ class CollectorSchedulerIT {
     }
 
     @Test
-    void aSecondOwnerCannotEnterAndRestartsThePendingPageAfterExpiry() {
+    void aSecondOwnerCannotEnterAndRestartsThePendingPageAfterExpiry() throws Exception {
         Fixture fixture = fixture("scheduler-resume");
-        CollectorStore.Run first = store.start(fixture.code(), UUID.randomUUID(), Duration.ofSeconds(15)).orElseThrow();
-        assertThat(store.start(fixture.code(), UUID.randomUUID(), Duration.ofSeconds(15))).isEmpty();
+        CollectorStore.Run first;
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var acquisitions = List.of(UUID.randomUUID(), UUID.randomUUID()).stream()
+                    .map(owner -> executor.submit(() -> {
+                        start.await();
+                        return store.start(fixture.code(), owner, Duration.ofSeconds(30));
+                    })).toList();
+            start.countDown();
+            var owners = List.of(acquisitions.getFirst().get(5, TimeUnit.SECONDS),
+                    acquisitions.getLast().get(5, TimeUnit.SECONDS)).stream().flatMap(Optional::stream).toList();
+            assertThat(owners).hasSize(1);
+            first = owners.getFirst();
+        }
 
         UUID page = UUID.randomUUID();
         var items = List.of(
@@ -176,6 +191,36 @@ class CollectorSchedulerIT {
                 SELECT count(*) FROM collector_checkpoints WHERE source_id = :source AND cursor = 'resume'
                 """, fixture)).isEqualTo(1);
         assertThat(number("SELECT count(*) FROM price_snapshots WHERE source_id = :source", fixture)).isEqualTo(1);
+    }
+
+    @Test
+    void providerTimeoutCancelsTheCall() throws InterruptedException {
+        Fixture fixture = fixture("scheduler-timeout");
+        var cancelled = new CountDownLatch(1);
+        var timeoutLimit = new CollectorSettings.Source(Duration.ofHours(1), Duration.ofSeconds(5),
+                Duration.ofMillis(250), Duration.ofMillis(5), Duration.ofMillis(5), Duration.ofMillis(10), 1, 1, 1);
+
+        scheduler.collect(new PriceSourceAdapter() {
+            @Override
+            public String sourceCode() {
+                return fixture.code();
+            }
+
+            @Override
+            public Result fetchPage(FetchRequest request) throws InterruptedException {
+                try {
+                    Thread.sleep(Duration.ofSeconds(10));
+                    return new Result.InvalidResponse();
+                } catch (InterruptedException interrupted) {
+                    cancelled.countDown();
+                    throw interrupted;
+                }
+            }
+        }, timeoutLimit);
+
+        assertThat(cancelled.await(2, TimeUnit.SECONDS)).isTrue();
+        assertThat(latestStatus(fixture)).isEqualTo("failed");
+        assertThat(number("SELECT count(*) FROM price_snapshots WHERE source_id = :source", fixture)).isZero();
     }
 
     @Test

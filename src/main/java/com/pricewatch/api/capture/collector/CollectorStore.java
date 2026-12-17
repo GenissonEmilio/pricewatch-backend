@@ -1,6 +1,8 @@
 package com.pricewatch.api.capture.collector;
 
 import com.pricewatch.api.capture.CollectorRetryPolicy.Failure;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
@@ -45,11 +47,8 @@ class CollectorStore {
         var source = jdbc.sql("""
                 SELECT id, allowed_hosts FROM sources
                 WHERE code = :code AND enabled AND cardinality(allowed_hosts) > 0
-                """).param("code", sourceCode).query((rs, row) -> {
-                    String[] hosts = (String[]) rs.getArray("allowed_hosts").getArray();
-                    return new Source(rs.getObject("id", UUID.class), Arrays.stream(hosts)
-                            .map(host -> host.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet()));
-                }).optional();
+                """).param("code", sourceCode).query((rs, row) -> new Source(rs.getObject("id", UUID.class),
+                        readHosts(rs))).optional();
         if (source.isEmpty()) {
             return Optional.empty();
         }
@@ -117,15 +116,14 @@ class CollectorStore {
     /** A verificação ocorre imediatamente antes de entregar o controle ao adaptador. */
     public boolean mayFetch(Run run) {
         return jdbc.sql("""
-                SELECT EXISTS (
-                    SELECT 1 FROM collector_leases l JOIN sources s ON s.id = l.source_id
-                    JOIN collector_runs r ON r.source_id = l.source_id AND r.fencing_token = l.fencing_token
-                    WHERE l.source_id = :source AND l.owner_id = :owner AND l.fencing_token = :token
-                      AND l.expires_at > clock_timestamp() AND s.enabled AND cardinality(s.allowed_hosts) > 0
-                      AND r.id = :run AND r.status = 'running'
-                )
+                SELECT s.allowed_hosts FROM collector_leases l JOIN sources s ON s.id = l.source_id
+                JOIN collector_runs r ON r.source_id = l.source_id AND r.fencing_token = l.fencing_token
+                WHERE l.source_id = :source AND l.owner_id = :owner AND l.fencing_token = :token
+                  AND l.expires_at > clock_timestamp() AND s.enabled AND cardinality(s.allowed_hosts) > 0
+                  AND r.id = :run AND r.status = 'running'
                 """).param("source", run.sourceId()).param("owner", run.owner()).param("token", run.token())
-                .param("run", run.id()).query(Boolean.class).single();
+                .param("run", run.id()).query((rs, row) -> readHosts(rs)).optional()
+                .filter(run.allowedHosts()::equals).isPresent();
     }
 
     @Transactional(timeout = 5)
@@ -184,7 +182,7 @@ class CollectorStore {
         if (outcome != ItemOutcome.ACCEPTED) {
             String category = outcome == ItemOutcome.PENDING_MAPPING ? "pending_mapping" : "invalid_observation";
             String errors = outcome == ItemOutcome.CONFLICT
-                    ? "[{\"field\":\"observationExternalId\",\"code\":\"idempotency_conflict\"}]" : null;
+                    ? "[{\"field\":\"idempotencyKey\",\"code\":\"idempotency_conflict\"}]" : null;
             jdbc.sql("""
                     INSERT INTO collector_item_issues (run_id, page_id, listing_external_id, category,
                                                        field_errors, created_at)
@@ -292,6 +290,11 @@ class CollectorStore {
                 WHERE source_id = :source
                 """).param("source", run.sourceId()).param("indefinite", indefinite)
                 .param("delay", indefinite ? 0L : delay.plusNanos(999999).toMillis()).update();
+    }
+
+    private static Set<String> readHosts(ResultSet result) throws SQLException {
+        String[] hosts = (String[]) result.getArray("allowed_hosts").getArray();
+        return Arrays.stream(hosts).map(host -> host.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
     }
 
     static class LeaseLost extends RuntimeException {}
