@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableWebSecurity
 class ApiSecurity {
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, AccessTokens accessTokens, JsonMapper json) {
+    SecurityFilterChain priceWatchSecurityFilterChain(HttpSecurity http, AccessTokens accessTokens, JsonMapper json) {
         var admin = PathPatternRequestMatcher.pathPattern("/admin/**");
         var account = new OrRequestMatcher(PathPatternRequestMatcher.pathPattern("/users/me"),
                 PathPatternRequestMatcher.pathPattern("/alerts/**"),
