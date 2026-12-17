@@ -23,7 +23,7 @@ Vale para PostgreSQL 17 com as migrações Flyway de `src/main/resources/db/migr
    ```
 4. **Verificar:**
    - `flyway_schema_history` mostra a versão nova com `success = true`.
-   - `GET /api/v1/health` responde 200.
+   - `GET /api/v1/health` e `GET /api/v1/health/ready` respondem 200. A segunda rota verifica a conexão da própria API com o banco.
    - Se a migração criou índices, todos estão válidos (`SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid` não devolve linhas).
 5. **Se falhar:** a API não sobe, porque Flyway e Hibernate (`validate`) param a inicialização. Não edite a migração nem o histórico à mão. Restaure o backup do passo 1 e corrija com uma versão nova.
 

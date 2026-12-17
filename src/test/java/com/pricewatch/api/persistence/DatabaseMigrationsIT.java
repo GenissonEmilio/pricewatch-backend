@@ -63,14 +63,14 @@ class DatabaseMigrationsIT {
         var result = migrations(database).load().migrate();
 
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(4);
-        assertThat(result.targetSchemaVersion).isEqualTo("4");
+        assertThat(result.migrationsExecuted).isEqualTo(6);
+        assertThat(result.targetSchemaVersion).isEqualTo("6");
         migrations(database).load().validate();
         assertThat(tables(database)).containsExactlyInAnyOrder(
                 "users", "auth_sessions", "refresh_tokens", "categories", "brands", "products", "sources", "sellers",
                 "offers", "offer_mapping_events", "price_snapshots", "alerts", "notifications", "collector_leases",
                 "collector_runs", "collector_pages", "collector_checkpoints", "collector_item_issues",
-                "flyway_schema_history");
+                "push_devices", "push_outbox", "flyway_schema_history");
         assertThat(count(database, "users")).isZero();
     }
 
@@ -105,8 +105,8 @@ class DatabaseMigrationsIT {
 
         var result = migrations(database).load().migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(3);
-        assertThat(result.targetSchemaVersion).isEqualTo("4");
+        assertThat(result.migrationsExecuted).isEqualTo(5);
+        assertThat(result.targetSchemaVersion).isEqualTo("6");
         assertThat(queryString(database, "SELECT email FROM users")).isEqualTo("ana@example.com");
         assertThat(queryString(database, "SELECT price_cents || ' ' || currency FROM price_snapshots"))
                 .isEqualTo("9990 BRL");
@@ -131,8 +131,8 @@ class DatabaseMigrationsIT {
 
         var result = migrationsWithTestData(database, "test").migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(1);
-        assertThat(result.targetSchemaVersion).isEqualTo("4");
+        assertThat(result.migrationsExecuted).isEqualTo(3);
+        assertThat(result.targetSchemaVersion).isEqualTo("6");
         assertThat(fixtureCounts(database)).isEqualTo(before);
         assertThat(queryString(database, "SELECT string_agg(id || name, ',' ORDER BY id) FROM products"))
                 .isEqualTo(productsBefore);
@@ -162,7 +162,7 @@ class DatabaseMigrationsIT {
         assertThat(restore.getExitCode()).as(restore.getStderr()).isZero();
         assertThat(fixtureCounts(restored)).isEqualTo(fixtureCounts(original));
         migrations(restored).load().validate();
-        assertThat(migrations(restored).load().info().current().getVersion().getVersion()).isEqualTo("4");
+        assertThat(migrations(restored).load().info().current().getVersion().getVersion()).isEqualTo("6");
         assertThat(queryString(restored, "SELECT catalog_search_text('Câmera')")).isEqualTo("camera");
         assertThat(queryString(restored, "SELECT count(*) FROM offers WHERE latest_snapshot_id IS NOT NULL"))
                 .isEqualTo(queryString(original, "SELECT count(*) FROM offers WHERE latest_snapshot_id IS NOT NULL"));
