@@ -218,6 +218,10 @@ Os índices abaixo são todos os que as migrações criam, fora os que sustentam
 | `notifications_user_recent_idx` | V1 | Notificações recentes de um usuário (B1). |
 | `notifications_user_unread_idx` | V1 | Não lidas de um usuário (B1). |
 | `collector_runs_source_idx` | V2 | Execuções recentes de uma fonte. |
+| `push_devices_session_idx` | V5 | Dispositivos associados a uma sessão. |
+| `push_outbox_available_idx` | V5 | Envios e recibos prontos para tentativa. |
+| `push_outbox_device_idx` | V5 | Referências aos dispositivos na fila de push. |
+| `push_outbox_session_idx` | V5 | Referências às sessões na fila de push. |
 
 ### Planos de consulta medidos (BE-018)
 
