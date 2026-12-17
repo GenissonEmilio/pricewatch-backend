@@ -93,7 +93,7 @@ public class ProductController {
     /** Schema Snapshot: um ponto do histórico com a loja e a fonte registradas na captura. */
     public record SnapshotResponse(UUID id, UUID offerId, ProductOffer.Seller seller, ProductOffer.Source source,
                                    ObservationResponse observation) {
-        static SnapshotResponse from(PricePoint point) {
+        public static SnapshotResponse from(PricePoint point) {
             return new SnapshotResponse(point.id(), point.offerId(), point.seller(), point.source(),
                     ObservationResponse.from(point.observation()));
         }

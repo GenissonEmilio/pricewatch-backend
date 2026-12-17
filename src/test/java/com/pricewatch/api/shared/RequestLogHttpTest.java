@@ -51,7 +51,7 @@ class RequestLogHttpTest {
             var success = client.send(request, HttpResponse.BodyHandlers.discarding());
             assertThat(success.statusCode()).isEqualTo(204);
             assertThat(success.headers().firstValue("Access-Control-Expose-Headers"))
-                    .contains("X-Request-Id");
+                    .hasValueSatisfying(value -> assertThat(value.split(",\\s*")).contains("X-Request-Id"));
             var failure = client.send(request("/__validation/dispatch/500").GET().build(),
                     HttpResponse.BodyHandlers.discarding());
             assertThat(failure.statusCode()).isEqualTo(500);

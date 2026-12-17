@@ -14,7 +14,8 @@ import org.springframework.stereotype.Component;
 @Component
 public final class RefreshTokens {
     private static final int RANDOM_BYTES = 32;
-    private static final Pattern FORMAT = Pattern.compile("[A-Za-z0-9_-]{32,512}");
+    static final String TOKEN_PATTERN = "[A-Za-z0-9_-]{32,512}";
+    private static final Pattern FORMAT = Pattern.compile(TOKEN_PATTERN);
     private static final Base64.Encoder BASE64_URL = Base64.getUrlEncoder().withoutPadding();
     private final SecureRandom random = new SecureRandom();
 

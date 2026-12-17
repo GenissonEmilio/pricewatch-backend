@@ -10,7 +10,32 @@ O coletor aplica backoff exponencial com jitter e teto configurável para falhas
 
 Para retomada após falha, a execução registra a página normalizada com ID estável e a chave das observações antes de iniciar as capturas. Retentar um lote pendente usa o mesmo conteúdo normalizado, inclusive `fetchedAt`. O cursor avança após persistir as capturas aceitas e registrar itens pendentes de mapeamento ou inválidos. Uma leitura nova começa em outra execução, com nova identificação; quando a fonte oferece um ID imutável de observação, usa-se esse ID para reusar a mesma captura mesmo entre execuções. A captura automática e a escrita administrativa usam a mesma fronteira transacional.
 
-## Interfaces propostas
+## Implementação
+
+`PriceCaptureService` grava a observação e atualiza a oferta em uma transação. Quando a observação se torna a atual, chama `AlertEvaluationService.evaluate(productId, triggerSnapshotId, evaluatedAt)`. O avaliador consulta o menor preço elegível pelo mesmo leitor usado pelo catálogo, no contexto da transação, e registra estado e notificação juntos.
+
+O agendador recebe um `PriceSourceAdapter` para a fonte habilitada, coordena a execução pelo lease persistente e retoma páginas pendentes. A homologação de um adaptador de produção depende da BE-027 e da BE-028.
+
+## Ativação de uma fonte autorizada
+
+Registre um bean `PriceSourceAdapter` com o código da fonte e cadastre a mesma fonte em `sources`, com `enabled`, `validity_seconds` e `allowed_hosts`. O adaptador aplica os hosts permitidos e o timeout a toda chamada, inclusive redirecionamentos. Credenciais e conteúdo bruto da resposta permanecem no adaptador. Os cursores são opacos e precisam ser seguros para persistência.
+
+Depois de confirmar os limites na BE-027, configure as propriedades abaixo para cada código em `pricewatch.collector.sources.<codigo>`. Os intervalos aceitam durações no formato ISO 8601.
+
+| Propriedade | Finalidade |
+| --- | --- |
+| `interval` | Intervalo mínimo contado do fim da execução. |
+| `max-run-duration` | Orçamento de tempo para consultas e processamento da execução. |
+| `request-timeout` | Tempo máximo de uma chamada. |
+| `min-request-interval` | Intervalo mínimo entre chamadas, preservado em todas as instâncias. |
+| `retry-base-delay`, `retry-max-delay` | Faixa local do backoff. Um `Retry-After` pode exigir atraso superior ao teto local. |
+| `max-pages`, `max-items`, `max-attempts` | Limites de páginas e itens por execução e de tentativas por página. |
+
+A aplicação consulta as fontes configuradas em `pricewatch.collector.poll-interval`, com padrão de um segundo. Sem adaptador registrado, configuração e fonte ativa com hosts permitidos, o agendamento fica inativo para aquele código. Nenhum adaptador de produção é instalado por esta entrega.
+
+Depois de corrigir uma falha de acesso, a operação libera a fonte limpando `collector_leases.suspended_at` para o `source_id` correspondente. `next_attempt_at` continua aplicando o intervalo. Consulte `collector_runs` para conferir a última execução e a categoria de falha.
+
+## Interfaces de referência
 
 As assinaturas ilustram as fronteiras em Java 21 para os serviços do Spring Boot. `Observation` e `Snapshot` representam os campos de domínio do [OpenAPI](openapi.yaml). B1 e B2 decidem injeção e armazenamento junto da implementação. A coordenação em JPA deve usar uma única transação compartilhada pelo serviço de captura e pelo avaliador.
 
@@ -100,7 +125,7 @@ interface AlertEvaluator {
 1. Validar a observação, autorização ou posse do lease e o vínculo vigente com a variante. A chave do anúncio é `(sourceCode, listingExternalId, sellerExternalId)`. Quando a fonte não informa `sellerExternalId`, a chave usa a string vazia nessa posição. Se o identificador do vendedor aparecer em uma captura posterior, a associação com o anúncio já cadastrado exige revisão e preserva o histórico. A equivalência considera atributos conhecidos; ambiguidades ficam pendentes para B2.
 2. Adquirir o controle concorrente por produto, compartilhado com mudanças de estado e alvo de alertas. Registrar a chave pela oferta e pelo tipo de origem com unicidade no banco. Comparar conteúdo canônico dos campos normalizados e, no administrativo, o motivo. Numa repetição, a captura existente é devolvida; conflito de conteúdo não grava nada.
 3. Se houver ID imutável de observação do provedor, reutilizar os campos da primeira ingestão daquela observação para comparar a repetição. Um novo `fetchedAt` para o mesmo fato não é uma mudança de preço. Mudanças incompatíveis no conteúdo de um ID imutável ficam registradas como conflito. Sem ID imutável do provedor, derivar a chave em formato estável a partir da execução, página persistida e anúncio. Assim a mesma tentativa reprocessa a mesma observação, e leituras futuras da mesma oferta podem produzir novas capturas.
-4. Gravar a captura com os dados de origem daquele momento. Se ela promover a última observação da oferta, calcular o menor preço elegível no mesmo contexto transacional e chamar o avaliador de B1. Uma captura antiga é preservada para histórico sem avaliar alertas. Preço, estado do alerta e notificações confirmam juntos. Falha do avaliador reverte toda a gravação. O avaliador usa o preço recebido e não importa o módulo de catálogo.
+4. Gravar a captura com os dados de origem daquele momento. Se ela promover a última observação da oferta, chamar o avaliador de B1 no mesmo contexto transacional. O avaliador consulta o menor preço elegível pelo leitor do catálogo. Uma captura antiga entra apenas no histórico. Preço, estado do alerta e notificações confirmam juntos. Falha do avaliador reverte toda a gravação.
 5. A transação é curta e não chama provedor ou serviço de notificações externas. As notificações internas possuem garantia de unicidade para o par alerta × captura que disparou. Integração push futura consome a notificação registrada depois da confirmação.
 
 A política de coleta pode ser conferida com um adaptador simulado em testes de paginação, intervalo, backoff, rejeição de lease e retomada. A prova de rollback e unicidade sob concorrência usa PostgreSQL. O aceite da fonte exige uma chamada autorizada real com evidência sanitizada.

@@ -13,11 +13,19 @@ public final class TestDatabase {
         return Holder.CONTAINER;
     }
 
+    public static PostgreSQLContainer isolated() {
+        return new PostgreSQLContainer(POSTGRES_IMAGE)
+                .withCreateContainerCmdModifier(command -> command.getHostConfig()
+                        .withMemory(384L * 1024 * 1024)
+                        .withMemorySwap(384L * 1024 * 1024)
+                        .withNanoCPUs(1_000_000_000L));
+    }
+
     private static final class Holder {
         private static final PostgreSQLContainer CONTAINER = start();
 
         private static PostgreSQLContainer start() {
-            var container = new PostgreSQLContainer(POSTGRES_IMAGE);
+            var container = isolated();
             container.start();
             return container;
         }

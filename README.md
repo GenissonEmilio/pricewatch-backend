@@ -7,10 +7,11 @@ Backend em **Java 21 e Spring Boot 4.2.0**, consumido pelo app React Native. O M
 Requer JDK 21 ou superior. O CI verifica os JDKs 21 e 25.
 
 ```bash
-cp .env.example .env            # e preencha as variáveis do banco (veja Configuração)
+cp .env.example .env            # preencha o banco e a chave JWT conforme Configuração
 docker compose up -d --wait db  # PostgreSQL local; veja "Banco de dados local"
 ./mvnw spring-boot:run
 curl http://127.0.0.1:3000/api/v1/health
+curl http://127.0.0.1:3000/api/v1/health/ready
 ```
 
 No Windows, use `mvnw.cmd`. O Spring carrega o arquivo `.env` da pasta de execução como propriedades; variáveis do processo e argumentos da aplicação têm precedência. Não versione credenciais.
@@ -21,7 +22,7 @@ Resposta implementada:
 {"data":{"status":"ok"}}
 ```
 
-Esse endpoint verifica que o servidor HTTP responde. A API só chega a responder depois de conectar ao PostgreSQL e aplicar as migrações, mas o endpoint não consulta o banco a cada chamada. Autenticação, catálogo e alertas ainda pertencem às próximas issues.
+Use `/health` para verificar se o servidor HTTP responde e `/health/ready` para verificar a conexão com o PostgreSQL. Quando a conexão está indisponível, a prontidão responde 503 com o código `SERVICE_UNAVAILABLE`.
 
 ## Configuração
 
@@ -31,6 +32,8 @@ Esse endpoint verifica que o servidor HTTP responde. A API só chega a responder
 | `DATABASE_URL` | Obrigatória: URL JDBC PostgreSQL com host e banco, como `jdbc:postgresql://localhost:5432/pricewatch`. |
 | `DATABASE_USERNAME` / `DATABASE_PASSWORD` | Credenciais do banco. Podem ficar vazias quando a URL já traz `user` e `password`. Com o Compose local, use `pricewatch` e o mesmo valor de `POSTGRES_PASSWORD`. |
 | `DATABASE_POOL_SIZE` | Padrão `10`: máximo de conexões do pool único da API. |
+| `JWT_SIGNING_KEY` | Obrigatória para a API HTTP. Gere uma chave aleatória em Base64 com `openssl rand -base64 32` e guarde-a no ambiente do servidor. Réplicas da API precisam usar a mesma chave. |
+| `ALERT_MINIMUM_TRIGGER_INTERVAL` | Intervalo mínimo entre disparos do mesmo alerta. Padrão `PT24H` (24 horas). |
 | `PORT` | Padrão `3000`, entre 1 e 65535. Porta `0` só é aceita em `APP_ENV=test`. |
 | `HOST` | Padrão `127.0.0.1`. Para emulador ou aparelho físico, use `0.0.0.0` e uma rede local acessível. |
 | `CORS_ORIGINS` | Origens HTTP/HTTPS separadas por vírgula, sem caminho, credenciais ou `*`. Vazio não libera origens de navegador. |
@@ -41,7 +44,7 @@ O React Native nativo não depende de CORS. No Android Emulator, a URL costuma s
 
 ## Diagnosticar requisições
 
-Cada requisição à aplicação recebe um `X-Request-Id` gerado pela API. Busque esse ID no evento `http_request_completed` para encontrar método, modelo da rota, status e duração. O evento usa o modelo da rota, como `/products/{id}`, e omite URL bruta, query, cabeçalhos recebidos e corpo. O console emite JSON no formato Logstash por padrão. Os logs de HTTP cobrem as rotas síncronas atuais. A prontidão do PostgreSQL e o diagnóstico do coletor serão ligados às respectivas integrações.
+Cada requisição à aplicação recebe um `X-Request-Id` gerado pela API. Busque esse ID no evento `http_request_completed` para encontrar método, modelo da rota, status e duração. O evento usa o modelo da rota, como `/products/{id}`, e omite URL bruta, query, cabeçalhos recebidos e corpo. O console emite JSON no formato Logstash por padrão. Se `/health` responder 200 e `/health/ready` responder 503, confira conectividade e disponibilidade do PostgreSQL. O [guia de operação do banco](docs/OPERACAO_BANCO.md) descreve migrações, backup e restauração.
 
 ## Validar e empacotar
 
@@ -106,6 +109,7 @@ Organizar novos módulos por domínio (`auth`, `catalog`, `alerts`, `notificatio
 - [Persistência e transações](docs/PERSISTENCIA.md): JPA, repositories, pool único e regras de `@Transactional`.
 - [Operação do banco](docs/OPERACAO_BANCO.md): atualizar, fazer backup e restaurar o PostgreSQL sem perder dados.
 - [Testes do catálogo](docs/TESTES_CATALOGO.md): regras de busca, ofertas e histórico e os testes que as verificam.
-- [Contrato HTTP](docs/CONTRATO_API.md): `x-implementation` no OpenAPI indica o que já existe; hoje, saúde e as leituras do catálogo (`/categories`, `/products`, `/products/{id}`, `/products/{id}/offers` e `/products/{id}/price-history`).
+- [Contrato HTTP](docs/CONTRATO_API.md) e [OpenAPI](docs/openapi.yaml) descrevem as rotas e os formatos de resposta.
+- [Credenciais de conta](docs/CREDENCIAIS.md) e [regras de alerta](docs/REGRAS_ALERTAS.md) descrevem as decisões de cada módulo.
 - [Validação de DTOs e erros HTTP](docs/VALIDACAO_HTTP.md): tipos estritos, constraints, defaults suportados e integração nos próximos módulos.
 - [Como contribuir](CONTRIBUTING.md): uma branch por issue, nomes como `feat/be001-base-springboot`, PR para `main` e revisão de outro integrante.

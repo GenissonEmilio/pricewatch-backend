@@ -14,7 +14,6 @@ import java.sql.Types;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
@@ -40,9 +39,8 @@ class CatalogQueryPlansIT {
 
     @BeforeAll
     static void loadVolume() throws SQLException, IOException {
-        // Dados em memória: o volume não depende do disco da máquina ou do runner de CI.
-        postgres = new PostgreSQLContainer(TestDatabase.POSTGRES_IMAGE)
-                .withTmpFs(Map.of("/var/lib/postgresql/data", "rw"));
+        // O catálogo em volume fica no armazenamento descartável do container.
+        postgres = TestDatabase.isolated();
         postgres.start();
         Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                 .locations("classpath:db/migration").load().migrate();

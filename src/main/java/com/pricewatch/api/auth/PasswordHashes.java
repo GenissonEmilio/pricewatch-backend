@@ -15,7 +15,8 @@ public final class PasswordHashes {
     // Java's regex quantifiers count code points. Category Cs excludes unpaired surrogates.
     static final String REGISTRATION_PASSWORD_PATTERN = "[^\\p{Cs}]{12,128}";
     private static final Pattern REGISTRATION_PASSWORD = Pattern.compile(REGISTRATION_PASSWORD_PATTERN);
-    private static final Pattern LOGIN_PASSWORD = Pattern.compile("[^\\p{Cs}]{1,128}");
+    static final String LOGIN_PASSWORD_PATTERN = "[^\\p{Cs}]{1,128}";
+    private static final Pattern LOGIN_PASSWORD = Pattern.compile(LOGIN_PASSWORD_PATTERN);
 
     private static final int ITERATIONS = 600_000;
     private static final int SALT_BYTES = 16;
