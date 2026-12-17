@@ -1,6 +1,6 @@
 # Contrato da API PriceWatch
 
-O [OpenAPI 3.1](openapi.yaml) define rotas, parâmetros, corpos, respostas e exemplos da BE-003. A extensão `x-implementation` distingue as operações planejadas da resposta de saúde entregue pela BE-001. `GET /products` está implementado desde a BE-013; `GET /categories`, `GET /products/{id}` e `GET /products/{id}/offers`, desde a BE-014; `GET /products/{id}/price-history`, desde a BE-015. Com a fundação aplicada, `GET /api/v1/health` retorna `{"data":{"status":"ok"}}`. A verificação de prontidão com PostgreSQL está planejada. As demais operações e os parâmetros abaixo são propostas para revisão por B2, F1 e F2. Os exemplos usam dados fictícios para desenvolvimento e testes.
+O [OpenAPI 3.1](openapi.yaml) define as rotas, parâmetros e respostas da API, incluindo saúde, catálogo, conta, sessão, alertas, notificações, captura administrativa e dispositivos de push. A prontidão em `GET /api/v1/health/ready` consulta o PostgreSQL. Os exemplos usam dados fictícios para desenvolvimento e testes.
 
 ## Convenções HTTP
 

@@ -3,7 +3,7 @@ info:
   title: PriceWatch API
   version: 1.0.0
   description: >-
-    Contrato BE-003 proposto para revisão. A extensão x-implementation indica o
+    Contrato compartilhado pelo app e pela API. A extensão x-implementation indica o
     estágio de cada operação. Consulte CONTRATO_API.md para as regras de domínio.
 servers:
   - url: /api/v1
@@ -38,7 +38,7 @@ paths:
   /health/ready:
     get:
       operationId: getReadiness
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Operação]
       summary: Verificar se a API pode receber tráfego
       description: Verifica o acesso ao PostgreSQL. Não verifica o provedor de preços.
@@ -63,7 +63,7 @@ paths:
   /auth/register:
     post:
       operationId: register
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Conta]
       summary: Cadastrar uma conta comum
       requestBody:
@@ -80,7 +80,7 @@ paths:
   /auth/login:
     post:
       operationId: login
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Conta]
       summary: Iniciar uma sessão
       requestBody:
@@ -97,7 +97,7 @@ paths:
   /auth/refresh:
     post:
       operationId: refreshSession
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Conta]
       summary: Renovar uma sessão e rotacionar o refresh token
       requestBody: { $ref: '#/components/requestBodies/RefreshToken' }
@@ -109,7 +109,7 @@ paths:
   /auth/logout:
     post:
       operationId: logout
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Conta]
       summary: Encerrar a sessão identificada pelo refresh token
       requestBody: { $ref: '#/components/requestBodies/RefreshToken' }
@@ -120,7 +120,7 @@ paths:
   /users/me:
     get:
       operationId: getCurrentUser
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Conta]
       summary: Consultar a conta da sessão
       security: [{ bearerAuth: [] }]
@@ -130,7 +130,7 @@ paths:
   /alerts:
     get:
       operationId: listAlerts
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Alertas]
       summary: Listar alertas do usuário, incluindo pausados
       security: [{ bearerAuth: [] }]
@@ -154,7 +154,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
       operationId: createAlert
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Alertas]
       summary: Criar um alerta ativo para uma variante
       security: [{ bearerAuth: [] }]
@@ -175,7 +175,7 @@ paths:
       - { $ref: '#/components/parameters/ResourceId' }
     get:
       operationId: getAlert
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Alertas]
       summary: Consultar um alerta do usuário
       security: [{ bearerAuth: [] }]
@@ -186,7 +186,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       operationId: updateAlert
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Alertas]
       summary: Alterar o alvo, pausar ou reativar um alerta
       security: [{ bearerAuth: [] }]
@@ -213,7 +213,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
       operationId: deleteAlert
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Alertas]
       summary: Excluir um alerta do usuário
       security: [{ bearerAuth: [] }]
@@ -225,7 +225,7 @@ paths:
   /notifications:
     get:
       operationId: listNotifications
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Notificações]
       summary: Listar notificações persistidas do usuário
       security: [{ bearerAuth: [] }]
@@ -251,7 +251,7 @@ paths:
   /notifications/{id}/read:
     patch:
       operationId: markNotificationRead
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Notificações]
       summary: Marcar notificação própria como lida
       description: A requisição não envia corpo. Repetições preservam o primeiro readAt.
@@ -441,7 +441,7 @@ paths:
   /admin/offers/{id}/price-snapshots:
     post:
       operationId: createPriceSnapshot
-      x-implementation: planned
+      x-implementation: implemented
       tags: [Administração]
       summary: Registrar uma observação comprovada para suporte ou reprocessamento
       description: A origem é vinculada ao mapeamento da oferta. A requisição não dispara uma chamada ao provedor.
