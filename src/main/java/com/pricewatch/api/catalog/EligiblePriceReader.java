@@ -1,6 +1,7 @@
 package com.pricewatch.api.catalog;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,11 @@ public class EligiblePriceReader {
      */
     @Transactional(readOnly = true)
     public Optional<EligiblePrice> lowestEligiblePrice(UUID productId) {
-        return products.findPublished(productId, clock.instant()).flatMap(ProductSummary::lowestEligiblePrice);
+        return lowestEligiblePrice(productId, clock.instant());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<EligiblePrice> lowestEligiblePrice(UUID productId, Instant asOf) {
+        return products.findPublished(productId, asOf).flatMap(ProductSummary::lowestEligiblePrice);
     }
 }

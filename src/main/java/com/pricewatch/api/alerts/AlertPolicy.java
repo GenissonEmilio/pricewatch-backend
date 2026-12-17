@@ -2,6 +2,7 @@ package com.pricewatch.api.alerts;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -73,7 +74,15 @@ public final class AlertPolicy {
     }
 
     public enum Status {
-        ACTIVE, PAUSED
+        ACTIVE, PAUSED;
+
+        String value() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        static Status fromValue(String value) {
+            return valueOf(value.toUpperCase(Locale.ROOT));
+        }
     }
 
     public record State(UUID alertId, UUID productId, int targetPriceCents, Status status, boolean armed,
