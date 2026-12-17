@@ -68,7 +68,7 @@ public class PriceCaptureService {
         return new AdminOutcome(persist(offer, offer.seller(), provenance, key, digest, normalized), true);
     }
 
-    @Transactional
+    @Transactional(timeout = 5)
     public CollectorOutcome captureCollector(UUID sourceId, UUID ownerId, long fencingToken, UUID runId,
             UUID productId, UUID offerId, String idempotencyKey, String providerObservationId, String sellerName,
             Observation observation) {

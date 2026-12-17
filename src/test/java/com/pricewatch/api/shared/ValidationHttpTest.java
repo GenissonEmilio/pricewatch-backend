@@ -179,7 +179,7 @@ class ValidationHttpTest {
     @Test
     void keepsHttpStatusesHeadersAndEnvelopeForMvcFailures() throws Exception {
         error(get("/missing"), 404, "NOT_FOUND");
-        error(get("/notifications"), 404, "NOT_FOUND");
+        error(get("/notifications"), 401, "UNAUTHORIZED");
         var method = send("/health", "POST", null, null, "application/json");
         error(method, 405, "METHOD_NOT_ALLOWED");
         assertThat(method.headers().firstValue("Allow")).get().asString().contains("GET");

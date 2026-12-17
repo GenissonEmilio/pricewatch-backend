@@ -32,6 +32,8 @@ public final class TestDatabaseInitializer implements ApplicationContextInitiali
                 "spring.datasource.url", database.getJdbcUrl(),
                 "spring.datasource.username", database.getUsername(),
                 "spring.datasource.password", database.getPassword(),
+                "spring.datasource.hikari.maximum-pool-size", 4,
+                "spring.datasource.hikari.minimum-idle", 0,
                 "JWT_SIGNING_KEY", JWT_TEST_KEY)));
     }
 }
