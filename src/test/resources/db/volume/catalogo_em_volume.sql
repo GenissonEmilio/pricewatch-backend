@@ -49,21 +49,29 @@ SELECT id, source_id, 'V-' || i, seller_external_id, seller_id,
 FROM volume_offers;
 
 -- k = 0 é a captura atual (até 12 h atrás); as demais recuam 15 dias cada.
-INSERT INTO price_snapshots (offer_id, product_id, source_id, seller_id, seller_name, price_cents, currency,
-                             shipping_status, availability, source_url, observed_at, observed_at_basis, fetched_at,
-                             valid_until, origin, idempotency_key, content_digest)
-SELECT o.id, CASE WHEN o.mapping_status = 'approved' THEN o.product_id END, o.source_id, o.seller_id, 'Loja',
-       CASE WHEN r.availability = 'unknown' THEN NULL ELSE 50000 + ((o.i * 7919 + k * 104729) % 250000) END,
-       CASE WHEN r.availability = 'unknown' THEN NULL WHEN o.i % 33 = 0 THEN 'USD' ELSE 'BRL' END,
-       'unknown', r.availability, 'https://loja.example/v/' || o.i, r.observed_at, 'fetched', r.observed_at,
-       r.observed_at + interval '6 hours', 'collector', 'k' || k, repeat('0', 64)
-FROM volume_offers o
-CROSS JOIN generate_series(0, 5) AS k
-CROSS JOIN LATERAL (
-    SELECT now() - k * interval '15 days' - ((o.i * 31 + k) % 720) * interval '1 minute' AS observed_at,
-           CASE WHEN (o.i + k) % 20 = 0 THEN 'unknown' WHEN (o.i + k) % 10 = 1 THEN 'out_of_stock' ELSE 'in_stock' END
-               AS availability
-) AS r;
+-- Uma faixa por INSERT limita a fila de verificações de chaves estrangeiras por instrução.
+DO $$
+BEGIN
+    FOR k IN 0..5 LOOP
+        INSERT INTO price_snapshots (offer_id, product_id, source_id, seller_id, seller_name, price_cents, currency,
+                                     shipping_status, availability, source_url, observed_at, observed_at_basis, fetched_at,
+                                     valid_until, origin, idempotency_key, content_digest)
+        SELECT o.id, CASE WHEN o.mapping_status = 'approved' THEN o.product_id END, o.source_id, o.seller_id, 'Loja',
+               CASE WHEN r.availability = 'unknown' THEN NULL ELSE 50000 + ((o.i * 7919 + k * 104729) % 250000) END,
+               CASE WHEN r.availability = 'unknown' THEN NULL WHEN o.i % 33 = 0 THEN 'USD' ELSE 'BRL' END,
+               'unknown', r.availability, 'https://loja.example/v/' || o.i, r.observed_at, 'fetched', r.observed_at,
+               r.observed_at + interval '6 hours', 'collector', 'k' || k, repeat('0', 64)
+        FROM volume_offers o
+        CROSS JOIN LATERAL (
+            SELECT now() - k * interval '15 days' - ((o.i * 31 + k) % 720) * interval '1 minute' AS observed_at,
+                   CASE
+                       WHEN (o.i + k) % 20 = 0 THEN 'unknown'
+                       WHEN (o.i + k) % 10 = 1 THEN 'out_of_stock'
+                       ELSE 'in_stock'
+                   END AS availability
+        ) AS r;
+    END LOOP;
+END $$;
 
 UPDATE offers o SET latest_snapshot_id = s.id
 FROM price_snapshots s
