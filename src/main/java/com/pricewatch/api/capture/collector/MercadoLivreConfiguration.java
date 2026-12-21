@@ -4,7 +4,7 @@ import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
+import java.util.Arrays;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -26,9 +26,10 @@ class MercadoLivreConfiguration {
     PriceSourceAdapter mercadoLivreAdapter(
             @Qualifier("mercadoLivreHttpClient") HttpClient client, Clock clock,
             @Value("${pricewatch.mercado-livre.seller-id:}") String sellerId,
-            @Value("${pricewatch.mercado-livre.listing-ids:}") List<String> listings,
+            @Value("${pricewatch.mercado-livre.listing-ids:}") String listings,
             @Value("${pricewatch.mercado-livre.access-token-file:}") String tokenFile) {
-        return new MercadoLivreAdapter(sellerId, listings, Path.of(tokenFile), clock,
+        var listingIds = Arrays.stream(listings.split(",", -1)).map(String::strip).toList();
+        return new MercadoLivreAdapter(sellerId, listingIds, Path.of(tokenFile), clock,
                 MercadoLivreAdapter.httpTransport(client));
     }
 }
