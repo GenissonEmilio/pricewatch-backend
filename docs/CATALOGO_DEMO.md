@@ -1,6 +1,6 @@
 # Demonstração acadêmica com coleta pela API
 
-O PriceWatch consulta um [catálogo HTTPS com produtos fictícios](https://pricewatch-catalogo-demo.officegenisson.chatgpt.site). O agendador Spring Boot busca o [JSON da fonte](https://pricewatch-catalogo-demo.officegenisson.chatgpt.site/catalogo.json) e usa o mesmo fluxo de captura, PostgreSQL, histórico e avaliação de alertas do aplicativo. As ofertas indicam a origem **Catálogo fictício PriceWatch**.
+O PriceWatch consulta um [catálogo HTTPS com produtos fictícios](https://genissonemilio.github.io/pricewatch-catalogo-demo/) hospedado no GitHub Pages. O agendador Spring Boot busca o [JSON da fonte](https://genissonemilio.github.io/pricewatch-catalogo-demo/catalogo.json) e usa o mesmo fluxo de captura, PostgreSQL, histórico e avaliação de alertas do aplicativo. As ofertas indicam a origem **Catálogo fictício PriceWatch**. O [repositório público da fonte](https://github.com/GenissonEmilio/pricewatch-catalogo-demo) contém a página e o JSON de demonstração.
 
 ## Rodar a demonstração
 
@@ -24,10 +24,12 @@ No frontend, deixe `EXPO_PUBLIC_API_TRANSPORT` vazio e aponte `EXPO_PUBLIC_API_U
 
 ## Repetir a queda de preço
 
-O mantenedor da fonte publica inicialmente o fone a 12.000 centavos. Execute o roteiro com `--initial-price 12000 --await-price 9000 --target 10000 --keep`. Depois de aparecer `CAPTURA INICIAL CONFIRMADA`, publique os 9.000 centavos. A execução confirma o novo preço, as duas observações no histórico e uma notificação interna para a meta de R$ 100.
+No repositório da fonte, edite `catalogo.json` na branch `main` e publique inicialmente o fone a 12.000 centavos. Execute o roteiro com `--initial-price 12000 --await-price 9000 --target 10000 --keep`. Depois de aparecer `CAPTURA INICIAL CONFIRMADA`, publique os 9.000 centavos. Aguarde o deployment do GitHub Pages. A execução confirma o novo preço, as duas observações no histórico e uma notificação interna para a meta de R$ 100. Se o deploy ou o cache do provedor atrasar a atualização, espere o novo preço aparecer no JSON antes de tentar outra rodada.
 
 ## Configuração da fonte
 
-O adaptador só é registrado com `PRICEWATCH_CATALOGO_DEMO_ENABLED=true`. A fonte `catalogo-demo` precisa estar habilitada no banco, com o host `pricewatch-catalogo-demo.officegenisson.chatgpt.site`, uma janela de validade e os limites de execução em `pricewatch.collector.sources.catalogo-demo`. O roteiro configura esses valores automaticamente para o banco descartável.
+O adaptador só é registrado com `PRICEWATCH_CATALOGO_DEMO_ENABLED=true`. A API usa `https://genissonemilio.github.io/pricewatch-catalogo-demo/catalogo.json` por padrão. Para apontar para outra hospedagem, configure `PRICEWATCH_CATALOGO_DEMO_URL` com a URL HTTPS do JSON e autorize o host na fonte `catalogo-demo` no banco. A fonte precisa estar habilitada e ter uma janela de validade e limites de execução em `pricewatch.collector.sources.catalogo-demo`. O roteiro configura esses valores automaticamente para o banco descartável.
+
+A migração V7 troca o host antigo pelo do GitHub Pages nas fontes `catalogo-demo` que o usavam. O histórico preserva os endereços observados em cada captura. Se a fonte ficou suspensa após uma falha anterior, confira a nova URL e siga o [procedimento de retomada do coletor](internal-captura.md#ativação-de-uma-fonte-autorizada).
 
 O documento JSON usa `schemaVersion=1`, `synthetic=true` e `offers` com IDs estáveis de anúncio e vendedor, nome da loja, preço inteiro em centavos, moeda BRL e disponibilidade. A fonte fictícia é independente do [adaptador do Mercado Livre](MERCADO_LIVRE.md), que ainda depende de OAuth e autorização do provedor.

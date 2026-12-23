@@ -6,12 +6,14 @@ from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import signal
 import socket
 import subprocess
 import tempfile
 import time
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 
@@ -19,8 +21,9 @@ BACKEND = Path(__file__).resolve().parents[1]
 DEFAULT_JAR = BACKEND / 'target/pricewatch-api-0.0.1-SNAPSHOT.jar'
 DB = 'pricewatch_demo'
 EMAIL = 'conta@pricewatch-demo.invalid'
-HOST = 'pricewatch-catalogo-demo.officegenisson.chatgpt.site'
+DEFAULT_FEED = 'https://genissonemilio.github.io/pricewatch-catalogo-demo/catalogo.json'
 SCOPE = 'pricewatch.collector.sources.catalogo-demo'
+HOSTNAME = re.compile(r'[a-z0-9.-]+')
 
 
 def command(arguments, **kwargs):
@@ -52,7 +55,7 @@ def wait_for(callback, seconds=35):
     raise RuntimeError(f'O ambiente não atingiu o estado esperado em {seconds} segundos.')
 
 
-def fixture(sql, user, headset, keyboard):
+def fixture(sql, user, headset, keyboard, feed_host):
     category, source, seller = (str(uuid4()) for _ in range(3))
     sql(f"""
       BEGIN;
@@ -64,7 +67,7 @@ def fixture(sql, user, headset, keyboard):
              ('{keyboard}','{category}','Teclado compacto Série B · Demonstração',
               '{keyboard.hex}{keyboard.hex}','published',now(),now());
       INSERT INTO sources (id,code,name,enabled,validity_seconds,allowed_hosts,created_at,updated_at)
-      VALUES ('{source}','catalogo-demo','Catálogo fictício PriceWatch',false,86400,ARRAY['{HOST}'],now(),now());
+      VALUES ('{source}','catalogo-demo','Catálogo fictício PriceWatch',false,86400,ARRAY['{feed_host}'],now(),now());
       INSERT INTO sellers (id,source_id,external_id,name,created_at,updated_at)
       VALUES ('{seller}','{source}','loja-demo','Loja Fictícia PriceWatch',now(),now());
       INSERT INTO offers (source_id,listing_external_id,seller_external_id,seller_id,product_id,mapping_status,
@@ -78,7 +81,24 @@ def fixture(sql, user, headset, keyboard):
     return source
 
 
+def catalog_feed():
+    value = os.environ.get('PRICEWATCH_CATALOGO_DEMO_URL', DEFAULT_FEED)
+    invalid = 'Configure PRICEWATCH_CATALOGO_DEMO_URL com HTTPS, sem credenciais, consulta, fragmento ou porta não padrão.'
+    try:
+        url = urlsplit(value)
+        host = url.hostname
+        if (url.scheme != 'https' or not host or not HOSTNAME.fullmatch(host)
+                or url.netloc.lower() not in (host, f'{host}:443')
+                or not 0 < len(value) <= 2048 or any(char.isspace() or ord(char) < 32 for char in value)
+                or any(char in value for char in ('?', '#', '\\'))):
+            raise ValueError
+    except ValueError:
+        raise SystemExit(invalid) from None
+    return value, host
+
+
 def run(args):
+    feed, feed_host = catalog_feed()
     protected_build = Path.home() / '.local/bin/codex-build'
     if protected_build.is_file() and not os.environ.get('CODEX_BUILD_SCOPE', '').startswith('codex-build'):
         raise SystemExit('Neste computador, execute a demonstração com o codex-build.')
@@ -118,6 +138,7 @@ def run(args):
             env.update(APP_ENV='development', HOST='127.0.0.1', PORT=str(args.port),
                        DATABASE_URL=f'jdbc:postgresql://127.0.0.1:{db_port}/{DB}',
                        DATABASE_USERNAME=DB, DATABASE_PASSWORD=db_password,
+                       PRICEWATCH_CATALOGO_DEMO_URL=feed,
                        JWT_SIGNING_KEY=b64encode(secrets.token_bytes(32)).decode())
             with (workspace/'api.log').open('w+') as log:
                 app = subprocess.Popen(['java','-Xmx384m','-XX:ActiveProcessorCount=2',
@@ -147,7 +168,7 @@ def run(args):
                 session = api(args.port,'POST','/auth/login',body=credentials)
                 assert user['id'] == session['user']['id']
                 product, keyboard = uuid4(), uuid4()
-                source = fixture(sql, UUID(user['id']), product, keyboard)
+                source = fixture(sql, UUID(user['id']), product, keyboard, feed_host)
                 assert api(args.port,'GET',f'/products/{product}')['name'].endswith('Demonstração')
                 if args.await_price is not None:
                     api(args.port,'POST','/alerts',201,{'productId':str(product),'targetPriceCents':args.target},
@@ -156,7 +177,7 @@ def run(args):
                 if args.keep:
                     print(f'Abra http://127.0.0.1:{args.port}/api/v1/products/{product} no navegador.',flush=True)
                 sql(f"UPDATE sources SET enabled = true WHERE id = '{source}'")
-                print(f'Fonte fictícia habilitada. Agendador consultando por HTTPS: https://{HOST}/catalogo.json',
+                print(f'Fonte fictícia habilitada. Agendador consultando por HTTPS: {feed}',
                       flush=True)
 
                 def observed(cents, rounds):
@@ -185,6 +206,7 @@ def run(args):
                 runs = successful_runs(sql, source)
                 history = api(args.port,'GET',f'/products/{product}/price-history')
                 prices = [row['observation']['priceCents'] for row in history]
+                assert all(row['observation']['sourceUrl'] == feed for row in history)
                 detail = api(args.port,'GET',f'/products/{product}')
                 notifications = api(args.port,'GET','/notifications',token=session['accessToken'])
                 current = args.await_price or args.initial_price
@@ -194,7 +216,7 @@ def run(args):
                     assert args.initial_price in prices
                     assert len(notifications) == 1 and notifications[0]['priceCents'] == current
                 evidence = {
-                    'source': 'catalogo-demo', 'feed': f'https://{HOST}/catalogo.json',
+                    'source': 'catalogo-demo', 'feed': feed,
                     'synthetic': True, 'collections': len(runs), 'offers_per_collection': 2,
                     'snapshots_cents': prices, 'snapshot_origin': 'collector', 'current_price_cents': current,
                     'target_cents': args.target if args.await_price is not None else None,
