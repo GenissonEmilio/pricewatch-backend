@@ -31,7 +31,7 @@ Depois de confirmar os limites na BE-027, configure as propriedades abaixo para 
 | `retry-base-delay`, `retry-max-delay` | Faixa local do backoff. Um `Retry-After` pode exigir atraso superior ao teto local. |
 | `max-pages`, `max-items`, `max-attempts` | Limites de páginas e itens por execução e de tentativas por página. |
 
-A aplicação consulta as fontes configuradas em `pricewatch.collector.poll-interval`, com padrão de um segundo. Sem adaptador registrado, configuração e fonte ativa com hosts permitidos, o agendamento fica inativo para aquele código. Nenhum adaptador de produção é instalado por esta entrega.
+A aplicação consulta as fontes configuradas em `pricewatch.collector.poll-interval`, com padrão de um segundo. Sem adaptador registrado, configuração e fonte ativa com hosts permitidos, o agendamento fica inativo para aquele código. O [adaptador do Mercado Livre](MERCADO_LIVRE.md#configurar-o-ambiente-de-homologação) exige habilitação explícita.
 
 Depois de corrigir uma falha de acesso, a operação libera a fonte limpando `collector_leases.suspended_at` para o `source_id` correspondente. `next_attempt_at` continua aplicando o intervalo. Consulte `collector_runs` para conferir a última execução e a categoria de falha.
 
