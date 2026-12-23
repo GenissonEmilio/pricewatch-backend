@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -20,6 +21,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -31,22 +33,45 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 @ConditionalOnProperty(name = "pricewatch.catalogo-demo.enabled", havingValue = "true")
 final class DemoCatalogAdapter implements PriceSourceAdapter {
-    static final String HOST = "pricewatch-catalogo-demo.officegenisson.chatgpt.site";
-    private static final URI FEED = URI.create("https://" + HOST + "/catalogo.json");
     private static final int MAX_RESPONSE_BYTES = 64 * 1024;
+    private static final Pattern HOSTNAME = Pattern.compile("[a-zA-Z0-9.-]+");
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,79}");
     private static final JsonMapper JSON = JsonMapper.builder()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .build();
 
     private final Clock clock;
-    private final HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(4))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
+    private final URI feed;
+    private final String host;
+    private final HttpClient client;
 
-    DemoCatalogAdapter(Clock clock) {
+    DemoCatalogAdapter(Clock clock, @Value("${pricewatch.catalogo-demo.url}") String feedUrl) {
         this.clock = clock;
+        this.feed = parseFeedUrl(feedUrl);
+        this.host = this.feed.getHost().toLowerCase(Locale.ROOT);
+        this.client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(4))
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .build();
+    }
+
+    private static URI parseFeedUrl(String value) {
+        String invalid = "Configure uma URL HTTPS do catálogo fictício sem credenciais, consulta, fragmento ou porta não padrão.";
+        URI url;
+        try {
+            url = URI.create(value);
+        } catch (IllegalArgumentException malformed) {
+            throw new IllegalArgumentException(invalid);
+        }
+        String hostname = url.getHost();
+        if (!"https".equalsIgnoreCase(url.getScheme()) || hostname == null
+                || !HOSTNAME.matcher(hostname).matches() || url.getRawUserInfo() != null
+                || url.getRawQuery() != null || url.getRawFragment() != null
+                || (!url.getRawAuthority().equals(hostname) && !url.getRawAuthority().equals(hostname + ":443"))
+                || value.length() > 2048) {
+            throw new IllegalArgumentException(invalid);
+        }
+        return url;
     }
 
     @PreDestroy
@@ -61,14 +86,14 @@ final class DemoCatalogAdapter implements PriceSourceAdapter {
 
     @Override
     public Result fetchPage(FetchRequest request) throws InterruptedException {
-        if (!request.allowedHosts().contains(HOST)) {
+        if (!request.allowedHosts().contains(host)) {
             return new Result.AccessDenied();
         }
         if (request.cursor().isPresent() || request.limit() < 1) {
             return new Result.InvalidResponse();
         }
         long deadline = System.nanoTime() + request.timeout().toNanos();
-        var get = HttpRequest.newBuilder(FEED)
+        var get = HttpRequest.newBuilder(feed)
                 .timeout(request.timeout())
                 .header("Accept", "application/json")
                 .GET().build();
@@ -137,7 +162,7 @@ final class DemoCatalogAdapter implements PriceSourceAdapter {
         var fetched = clock.instant();
         var observation = new Observation(OptionalInt.of(cents.intValue()), Optional.of("BRL"),
                 new Observation.Shipping.Unknown(), Observation.Availability.IN_STOCK,
-                URI.create("https://" + HOST + "/?produto=" + id), fetched, Observation.TimeBasis.FETCHED, fetched);
+                feed, fetched, Observation.TimeBasis.FETCHED, fetched);
         return new Item.Offer(id, sellerId, sellerName, null, null, null, Map.of(), observation);
     }
 
