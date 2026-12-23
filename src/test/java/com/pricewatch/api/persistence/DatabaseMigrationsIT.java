@@ -63,8 +63,8 @@ class DatabaseMigrationsIT {
         var result = migrations(database).load().migrate();
 
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(6);
-        assertThat(result.targetSchemaVersion).isEqualTo("6");
+        assertThat(result.migrationsExecuted).isEqualTo(7);
+        assertThat(result.targetSchemaVersion).isEqualTo("7");
         migrations(database).load().validate();
         assertThat(tables(database)).containsExactlyInAnyOrder(
                 "users", "auth_sessions", "refresh_tokens", "categories", "brands", "products", "sources", "sellers",
@@ -105,8 +105,8 @@ class DatabaseMigrationsIT {
 
         var result = migrations(database).load().migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(5);
-        assertThat(result.targetSchemaVersion).isEqualTo("6");
+        assertThat(result.migrationsExecuted).isEqualTo(6);
+        assertThat(result.targetSchemaVersion).isEqualTo("7");
         assertThat(queryString(database, "SELECT email FROM users")).isEqualTo("ana@example.com");
         assertThat(queryString(database, "SELECT price_cents || ' ' || currency FROM price_snapshots"))
                 .isEqualTo("9990 BRL");
@@ -131,8 +131,8 @@ class DatabaseMigrationsIT {
 
         var result = migrationsWithTestData(database, "test").migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(3);
-        assertThat(result.targetSchemaVersion).isEqualTo("6");
+        assertThat(result.migrationsExecuted).isEqualTo(4);
+        assertThat(result.targetSchemaVersion).isEqualTo("7");
         assertThat(fixtureCounts(database)).isEqualTo(before);
         assertThat(queryString(database, "SELECT string_agg(id || name, ',' ORDER BY id) FROM products"))
                 .isEqualTo(productsBefore);
@@ -144,6 +144,31 @@ class DatabaseMigrationsIT {
                 """)).isEqualTo("price_snapshots_collector_run_idx:true,price_snapshots_eligible_idx:true,"
                 + "products_search_trgm_idx:true");
         assertThat(queryString(database, "SELECT catalog_search_text('Câmera ÉPSILON')")).isEqualTo("camera epsilon");
+    }
+
+    @Test
+    void catalogHostingMigrationUpdatesOnlyTheExistingDemoAllowlist() throws SQLException {
+        String database = newDatabase();
+        migrations(database).target(MigrationVersion.fromVersion("6")).load().migrate();
+        execute(database, """
+                INSERT INTO sources (code, name, enabled, validity_seconds, allowed_hosts, created_at, updated_at)
+                VALUES
+                    ('catalogo-demo', 'Catálogo fictício', false, 86400,
+                     ARRAY['pricewatch-catalogo-demo.officegenisson.chatgpt.site', 'example.org'], now(), now()),
+                    ('outra-fonte', 'Outra fonte', true, 86400,
+                     ARRAY['pricewatch-catalogo-demo.officegenisson.chatgpt.site'], now(), now());
+                """);
+
+        migrations(database).load().migrate();
+
+        assertThat(queryString(database, """
+                SELECT enabled::text || ':' || array_to_string(allowed_hosts, ',')
+                FROM sources WHERE code = 'catalogo-demo'
+                """)).isEqualTo("false:genissonemilio.github.io,example.org");
+        assertThat(queryString(database, """
+                SELECT enabled::text || ':' || array_to_string(allowed_hosts, ',')
+                FROM sources WHERE code = 'outra-fonte'
+                """)).isEqualTo("true:pricewatch-catalogo-demo.officegenisson.chatgpt.site");
     }
 
     @Test
@@ -162,7 +187,7 @@ class DatabaseMigrationsIT {
         assertThat(restore.getExitCode()).as(restore.getStderr()).isZero();
         assertThat(fixtureCounts(restored)).isEqualTo(fixtureCounts(original));
         migrations(restored).load().validate();
-        assertThat(migrations(restored).load().info().current().getVersion().getVersion()).isEqualTo("6");
+        assertThat(migrations(restored).load().info().current().getVersion().getVersion()).isEqualTo("7");
         assertThat(queryString(restored, "SELECT catalog_search_text('Câmera')")).isEqualTo("camera");
         assertThat(queryString(restored, "SELECT count(*) FROM offers WHERE latest_snapshot_id IS NOT NULL"))
                 .isEqualTo(queryString(original, "SELECT count(*) FROM offers WHERE latest_snapshot_id IS NOT NULL"));
