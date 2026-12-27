@@ -1,5 +1,6 @@
 package com.pricewatch.api.capture.collector;
 
+import com.pricewatch.api.catalog.ListingEvidence;
 import com.pricewatch.api.catalog.ListingKey;
 import com.pricewatch.api.catalog.Observation;
 import java.net.URI;
@@ -8,6 +9,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -15,7 +17,8 @@ import java.util.UUID;
 
 /** Campos normalizados necessários para reprocessar a página sem consultar o provedor novamente. */
 record CollectedItem(String listingExternalId, String sellerExternalId, String sellerName,
-                     String providerObservationId, String idempotencyKey, Price price) {
+                     String providerObservationId, String idempotencyKey, Price price,
+                     String gtin, String model, Map<String, String> variantAttributes) {
     static CollectedItem prepare(PriceSourceAdapter.Item item, String sourceCode, Set<String> allowedHosts, UUID pageId) {
         if (item instanceof PriceSourceAdapter.Item.Invalid invalid) {
             return invalid(sourceCode, invalid.listingExternalId());
@@ -34,15 +37,21 @@ record CollectedItem(String listingExternalId, String sellerExternalId, String s
                     ? "page:" + pageId + ":" + digest(key.listingExternalId() + "\0" + key.sellerExternalId())
                     : "provider:" + digest(providerId);
             return new CollectedItem(key.listingExternalId(), key.sellerExternalId(), offer.sellerName(),
-                    providerId, idempotencyKey, Price.of(price));
+                    providerId, idempotencyKey, Price.of(price),
+                    offer.gtin(), offer.model(), offer.variantAttributes());
         } catch (IllegalArgumentException | NullPointerException invalid) {
             return invalid(sourceCode, offer.listingExternalId());
         }
     }
 
+    /** Uma página pendente gravada antes da V8 não tem estes campos e volta sem evidência. */
+    ListingEvidence evidence() {
+        return ListingEvidence.lenient(gtin, model, variantAttributes);
+    }
+
     private static CollectedItem invalid(String sourceCode, String candidateId) {
         String listingId = validText(candidateId, 255) ? new ListingKey(sourceCode, candidateId, "").listingExternalId() : null;
-        return new CollectedItem(listingId, null, null, null, null, null);
+        return new CollectedItem(listingId, null, null, null, null, null, null, null, null);
     }
 
     private static boolean validText(String text, int maxLength) {

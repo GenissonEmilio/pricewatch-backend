@@ -8,6 +8,7 @@ import com.pricewatch.api.capture.collector.CollectorStore.ItemOutcome;
 import com.pricewatch.api.capture.collector.CollectorStore.LeaseLost;
 import com.pricewatch.api.capture.collector.CollectorStore.Run;
 import com.pricewatch.api.capture.collector.PriceSourceAdapter.Result;
+import com.pricewatch.api.catalog.CatalogAdminService;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.HashSet;
@@ -51,13 +52,15 @@ class CollectorScheduler {
     private final JsonMapper json = JsonMapper.builder().build();
     private final CollectorStore store;
     private final PriceCaptureService captures;
+    private final CatalogAdminService catalog;
     private final CollectorSettings settings;
     private final Map<String, PriceSourceAdapter> adapters;
 
-    CollectorScheduler(CollectorStore store, PriceCaptureService captures, CollectorSettings settings,
-                       ObjectProvider<PriceSourceAdapter> adapters) {
+    CollectorScheduler(CollectorStore store, PriceCaptureService captures, CatalogAdminService catalog,
+                       CollectorSettings settings, ObjectProvider<PriceSourceAdapter> adapters) {
         this.store = store;
         this.captures = captures;
+        this.catalog = catalog;
         this.settings = settings;
         this.adapters = adapters.stream().collect(Collectors.toUnmodifiableMap(PriceSourceAdapter::sourceCode,
                 adapter -> adapter));
@@ -274,6 +277,8 @@ class CollectorScheduler {
         }
         var mapping = store.mapping(run, item);
         if (mapping.isEmpty()) {
+            catalog.discoverOffer(run.sourceId(), item.listingExternalId(), item.sellerExternalId(), item.sellerName(),
+                    item.evidence());
             return ItemOutcome.PENDING_MAPPING;
         }
         var approved = mapping.get();

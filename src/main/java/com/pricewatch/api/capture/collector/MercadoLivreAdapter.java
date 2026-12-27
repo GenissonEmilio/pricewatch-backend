@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +42,8 @@ final class MercadoLivreAdapter implements PriceSourceAdapter {
     private static final Pattern ITEM_ID = Pattern.compile("MLB[1-9][0-9]{0,19}");
     private static final Pattern SELLER_ID = Pattern.compile("[1-9][0-9]{0,19}");
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9._~+/=-]{1," + MAX_TOKEN_BYTES + "}");
+    private static final Map<String, String> VARIANT_ATTRIBUTES =
+            Map.of("COLOR", "color", "INTERNAL_MEMORY", "storage", "RAM", "ram");
     private static final JsonMapper JSON = JsonMapper.builder()
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
@@ -113,8 +116,8 @@ final class MercadoLivreAdapter implements PriceSourceAdapter {
             var observation = new Observation(cents, cents.isPresent() ? Optional.of("BRL") : Optional.empty(),
                     new Observation.Shipping.Unknown(), availability, url, fetchedAt, Observation.TimeBasis.FETCHED,
                     fetchedAt);
-            return new Result.Page(List.of(new Item.Offer(listing, sellerId, sellerName, null, null, null,
-                    Map.of(), observation)), next);
+            return new Result.Page(List.of(new Item.Offer(listing, sellerId, sellerName, null,
+                    attribute(item, "GTIN"), attribute(item, "MODEL"), variantAttributes(item), observation)), next);
         } catch (FetchFailure failure) {
             return failure.result;
         } catch (InvalidItem failure) {
@@ -234,6 +237,33 @@ final class MercadoLivreAdapter implements PriceSourceAdapter {
         } catch (IllegalArgumentException failure) {
             throw new InvalidItem();
         }
+    }
+
+    /** Dados do anúncio que ajudam a revisão do vínculo. A ausência deles não invalida o preço. */
+    private static Map<String, String> variantAttributes(JsonNode item) {
+        var values = new HashMap<String, String>();
+        VARIANT_ATTRIBUTES.forEach((id, name) -> {
+            String value = attribute(item, id);
+            if (value != null) {
+                values.put(name, value);
+            }
+        });
+        switch (requiredText(item.path("condition"))) {
+            case "new" -> values.put("condition", "novo");
+            case "used" -> values.put("condition", "usado");
+            default -> { }
+        }
+        return values;
+    }
+
+    private static String attribute(JsonNode item, String id) {
+        for (JsonNode attribute : item.path("attributes")) {
+            String value = requiredText(attribute.path("value_name"));
+            if (id.equals(requiredText(attribute.path("id"))) && !value.isBlank()) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private static Observation.Availability availability(JsonNode item) {

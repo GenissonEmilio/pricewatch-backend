@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: PriceWatch API
-  version: 1.0.0
+  version: 1.1.0
   description: >-
     Contrato compartilhado pelo app e pela API. A extensão x-implementation indica o
     estágio de cada operação. Consulte CONTRATO_API.md para as regras de domínio.
@@ -438,6 +438,358 @@ paths:
                 empty: { $ref: '#/components/examples/EmptyList' }
         '400': { $ref: '#/components/responses/InvalidInput' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /admin/categories:
+    get:
+      operationId: listAdminCategories
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Listar categorias com os atributos obrigatórios
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Categorias por nome e id crescentes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCategoryList' }
+              examples:
+                result: { $ref: '#/components/examples/AdminCategoryList' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createCategory
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Cadastrar categoria e os atributos que separam suas variantes
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+            examples:
+              request: { $ref: '#/components/examples/CategoryInput' }
+      responses:
+        '201':
+          description: Categoria criada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCategoryEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminCategoryEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/CatalogConflict' }
+  /admin/categories/{id}/required-attributes:
+    put:
+      operationId: setCategoryRequiredAttributes
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Trocar os atributos obrigatórios das próximas variantes
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequiredAttributesInput' }
+            examples:
+              request: { $ref: '#/components/examples/RequiredAttributesInput' }
+      responses:
+        '200':
+          description: Categoria atualizada. Variantes existentes não mudam.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCategoryEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminCategoryEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/products:
+    get:
+      operationId: listAdminProducts
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Listar variantes em qualquer estado
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [draft, published, retired] }
+          example: draft
+        - name: gtin
+          in: query
+          schema: { type: string, pattern: '^(\d{8}|\d{12,14})$' }
+          example: '7891234567895'
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Variantes por nome e id crescentes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductList' }
+              examples:
+                result: { $ref: '#/components/examples/AdminProductList' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createProduct
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Cadastrar uma variante
+      description: A identidade usa categoria, marca, modelo e atributos. O nome não identifica a variante.
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+            examples:
+              request: { $ref: '#/components/examples/ProductInput' }
+      responses:
+        '201':
+          description: Variante criada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminProductEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/CatalogConflict' }
+  /admin/products/{id}:
+    get:
+      operationId: getAdminProduct
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Consultar uma variante em qualquer estado
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      responses:
+        '200':
+          description: Variante encontrada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminProductEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateProduct
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Alterar nome, imagem ou publicação
+      description: A identidade não muda. Para corrigi-la, cadastre outra variante e revise os vínculos.
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductUpdate' }
+            examples:
+              request: { $ref: '#/components/examples/ProductUpdate' }
+      responses:
+        '200':
+          description: Variante atualizada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminProductEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/sellers:
+    get:
+      operationId: listSellers
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Listar lojas das fontes
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - name: sourceCode
+          in: query
+          schema: { type: string, maxLength: 64 }
+          example: example
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Lojas por nome e id crescentes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSellerList' }
+              examples:
+                result: { $ref: '#/components/examples/AdminSellerList' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createSeller
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Cadastrar loja de uma fonte
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SellerInput' }
+            examples:
+              request: { $ref: '#/components/examples/SellerInput' }
+      responses:
+        '201':
+          description: Loja criada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSellerEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminSellerEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/CatalogConflict' }
+  /admin/sellers/{id}:
+    patch:
+      operationId: renameSeller
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Renomear loja
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SellerUpdate' }
+            examples:
+              request: { $ref: '#/components/examples/SellerUpdate' }
+      responses:
+        '200':
+          description: Loja atualizada. O histórico mantém o nome gravado em cada captura.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSellerEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminSellerEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/offers:
+    get:
+      operationId: listAdminOffers
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Listar anúncios e seus vínculos
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - name: mappingStatus
+          in: query
+          schema: { type: string, enum: [pending_review, approved, rejected] }
+          example: pending_review
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Anúncios do mais antigo para o mais novo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOfferList' }
+              examples:
+                result: { $ref: '#/components/examples/AdminOfferList' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createOffer
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Cadastrar anúncio externo para revisão
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferInput' }
+            examples:
+              request: { $ref: '#/components/examples/OfferInput' }
+      responses:
+        '201':
+          description: Anúncio criado como pending_review.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOfferEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminOfferEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/CatalogConflict' }
+  /admin/offers/{id}/mapping:
+    put:
+      operationId: reviewOfferMapping
+      x-implementation: implemented
+      tags: [Administração]
+      summary: Aprovar, rejeitar ou devolver um vínculo para revisão
+      description: Capturas antigas permanecem na variante em que foram gravadas. Repetir a mesma decisão não cria outro evento.
+      security: [{ bearerAuth: [] }]
+      x-required-role: admin
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MappingInput' }
+            examples:
+              request: { $ref: '#/components/examples/MappingInput' }
+      responses:
+        '200':
+          description: Vínculo revisado e registrado na auditoria.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOfferEnvelope' }
+              examples:
+                result: { $ref: '#/components/examples/AdminOfferEnvelope' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/CatalogConflict' }
   /admin/offers/{id}/price-snapshots:
     post:
       operationId: createPriceSnapshot
@@ -656,6 +1008,27 @@ components:
             error:
               code: ALERT_ALREADY_EXISTS
               message: Já existe um alerta para este produto.
+    CatalogConflict:
+      description: Cadastro repetido, anúncio divergente da variante ou já aprovado com outra identificação de loja
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: '#/components/schemas/ErrorEnvelope' }
+              - properties:
+                  error:
+                    properties:
+                      code:
+                        enum:
+                          - CATEGORY_ALREADY_EXISTS
+                          - PRODUCT_ALREADY_EXISTS
+                          - SELLER_ALREADY_EXISTS
+                          - OFFER_ALREADY_EXISTS
+                          - OFFER_MAPPING_CONFLICT
+          example:
+            error:
+              code: OFFER_MAPPING_CONFLICT
+              message: O anúncio diverge da variante ou já está aprovado com outra identificação de loja.
     SnapshotConflict:
       description: A chave de captura já identifica outro conteúdo
       content:
@@ -1003,7 +1376,7 @@ components:
           currency: { $ref: '#/components/schemas/Currency' }
     Offer:
       type: object
-      required: [id, productId, seller, source, latest, validUntil, freshness, eligible]
+      required: [id, productId, seller, source, latest, validUntil, freshness, eligible, collection]
       additionalProperties: false
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
@@ -1014,6 +1387,7 @@ components:
         validUntil: { $ref: '#/components/schemas/UtcDateTime' }
         freshness: { type: string, enum: [fresh, expired] }
         eligible: { type: boolean }
+        collection: { $ref: '#/components/schemas/Collection' }
     Snapshot:
       type: object
       required: [id, offerId, seller, source, observation]
@@ -1126,6 +1500,206 @@ components:
           type: array
           maxItems: 50
           items: { $ref: '#/components/schemas/Snapshot' }
+        meta: { $ref: '#/components/schemas/Pagination' }
+    Collection:
+      type: object
+      description: Última coleta da fonte. not_collected indica que a fonte só tem captura administrativa.
+      required: [status, lastSuccessAt]
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [ok, failed, suspended, not_collected] }
+        lastSuccessAt: { anyOf: [{ $ref: '#/components/schemas/UtcDateTime' }, { type: 'null' }] }
+    AdminCategory:
+      type: object
+      required: [id, name, requiredAttributes]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        requiredAttributes: { type: array, maxItems: 30, uniqueItems: true, items: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' } }
+    CategoryInput:
+      type: object
+      required: [name, requiredAttributes]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        requiredAttributes: { type: array, maxItems: 30, uniqueItems: true, items: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' } }
+    RequiredAttributesInput:
+      type: object
+      required: [requiredAttributes]
+      additionalProperties: false
+      properties:
+        requiredAttributes: { type: array, maxItems: 30, uniqueItems: true, items: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' } }
+    AdminProduct:
+      type: object
+      required: [id, categoryId, name, brand, model, gtin, variantAttributes, imageUrl, status, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        categoryId: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string, minLength: 1, maxLength: 240 }
+        brand: { type: [string, 'null'], minLength: 1, maxLength: 120 }
+        model: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+        gtin: { type: [string, 'null'], pattern: '^\d{14}$' }
+        variantAttributes: { type: object, maxProperties: 30, additionalProperties: { type: string, minLength: 1, maxLength: 120 } }
+        imageUrl: { anyOf: [{ $ref: '#/components/schemas/HttpsUrl' }, { type: 'null' }] }
+        status: { type: string, enum: [draft, published, retired] }
+        createdAt: { $ref: '#/components/schemas/UtcDateTime' }
+        updatedAt: { $ref: '#/components/schemas/UtcDateTime' }
+    ProductInput:
+      type: object
+      required: [categoryId, name, variantAttributes, status]
+      additionalProperties: false
+      properties:
+        categoryId: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string, minLength: 1, maxLength: 240 }
+        brand: { type: [string, 'null'], minLength: 1, maxLength: 120 }
+        model: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+        gtin: { type: [string, 'null'], pattern: '^(\d{8}|\d{12,14})$' }
+        variantAttributes: { type: object, maxProperties: 30, additionalProperties: { type: string, minLength: 1, maxLength: 120 } }
+        imageUrl: { anyOf: [{ $ref: '#/components/schemas/HttpsUrl' }, { type: 'null' }] }
+        status: { type: string, enum: [draft, published] }
+    ProductUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 240 }
+        imageUrl: { $ref: '#/components/schemas/HttpsUrl' }
+        status: { type: string, enum: [draft, published, retired] }
+    AdminSeller:
+      type: object
+      required: [id, sourceCode, externalId, name]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        sourceCode: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
+        externalId: { type: [string, 'null'], minLength: 1, maxLength: 255 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+    SellerInput:
+      type: object
+      required: [sourceCode, name]
+      additionalProperties: false
+      properties:
+        sourceCode: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
+        externalId: { type: [string, 'null'], minLength: 1, maxLength: 255 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+    SellerUpdate:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 160 }
+    AdminOffer:
+      type: object
+      required: [id, sourceCode, listingExternalId, seller, productId, mappingStatus, reviewedBy, reviewedAt, gtin, model, variantAttributes, suggestedProductId]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        sourceCode: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
+        listingExternalId: { type: string, minLength: 1, maxLength: 255 }
+        seller: { $ref: '#/components/schemas/Seller' }
+        productId: { anyOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        mappingStatus: { type: string, enum: [pending_review, approved, rejected] }
+        reviewedBy: { anyOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        reviewedAt: { anyOf: [{ $ref: '#/components/schemas/UtcDateTime' }, { type: 'null' }] }
+        gtin: { type: [string, 'null'], pattern: '^\d{14}$' }
+        model: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+        variantAttributes: { type: object, maxProperties: 30, additionalProperties: { type: string, minLength: 1, maxLength: 120 } }
+        suggestedProductId: { description: Variante com o mesmo GTIN e sem divergência. A aprovação continua explícita., anyOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+    OfferInput:
+      type: object
+      required: [sourceCode, listingExternalId, sellerId]
+      additionalProperties: false
+      properties:
+        sourceCode: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
+        listingExternalId: { type: string, minLength: 1, maxLength: 255 }
+        sellerId: { $ref: '#/components/schemas/Uuid' }
+        gtin: { type: [string, 'null'], pattern: '^(\d{8}|\d{12,14})$' }
+        model: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+        variantAttributes: { type: object, maxProperties: 30, additionalProperties: { type: string, minLength: 1, maxLength: 120 } }
+    MappingInput:
+      type: object
+      required: [status, reason]
+      additionalProperties: false
+      if:
+        properties:
+          status: { const: approved }
+      then:
+        required: [productId]
+        properties:
+          productId: { $ref: '#/components/schemas/Uuid' }
+      else:
+        properties:
+          productId: { type: 'null' }
+      properties:
+        status: { type: string, enum: [pending_review, approved, rejected] }
+        productId: { anyOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        reason: { type: string, minLength: 1, maxLength: 240 }
+        acceptDivergence: { type: boolean, default: false, description: Confirma a aprovação apesar de dado divergente informado pela fonte. }
+    AdminCategoryEnvelope:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data: { $ref: '#/components/schemas/AdminCategory' }
+    AdminCategoryList:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/AdminCategory' }
+        meta: { $ref: '#/components/schemas/Pagination' }
+    AdminProductEnvelope:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data: { $ref: '#/components/schemas/AdminProduct' }
+    AdminProductList:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/AdminProduct' }
+        meta: { $ref: '#/components/schemas/Pagination' }
+    AdminSellerEnvelope:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data: { $ref: '#/components/schemas/AdminSeller' }
+    AdminSellerList:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/AdminSeller' }
+        meta: { $ref: '#/components/schemas/Pagination' }
+    AdminOfferEnvelope:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data: { $ref: '#/components/schemas/AdminOffer' }
+    AdminOfferList:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/AdminOffer' }
         meta: { $ref: '#/components/schemas/Pagination' }
   examples:
     User:
@@ -1252,6 +1826,7 @@ components:
             validUntil: '2026-12-05T18:00:00Z'
             freshness: fresh
             eligible: true
+            collection: { status: ok, lastSuccessAt: '2026-12-05T12:01:30Z' }
           - id: b0000000-0000-4000-8000-000000000002
             productId: a0000000-0000-4000-8000-000000000001
             seller: { id: b0000000-0000-4000-8000-000000000008, name: Outra Loja Exemplo }
@@ -1268,6 +1843,7 @@ components:
             validUntil: '2026-12-04T18:00:00Z'
             freshness: expired
             eligible: false
+            collection: { status: failed, lastSuccessAt: '2026-12-04T12:00:30Z' }
         meta: { page: 1, pageSize: 20, total: 2 }
     SnapshotInput:
       value:
@@ -1287,3 +1863,35 @@ components:
         meta: { page: 1, pageSize: 20, total: 1 }
     EmptyList:
       value: { data: [], meta: { page: 1, pageSize: 20, total: 0 } }
+    AdminCategoryEnvelope:
+      value: { data: { id: c0000000-0000-4000-8000-000000000001, name: Celulares, requiredAttributes: [condition, storage] } }
+    AdminCategoryList:
+      value: { data: [{ id: c0000000-0000-4000-8000-000000000001, name: Celulares, requiredAttributes: [condition, storage] }], meta: { page: 1, pageSize: 20, total: 1 } }
+    AdminProductEnvelope:
+      value: { data: { id: a0000000-0000-4000-8000-000000000001, categoryId: c0000000-0000-4000-8000-000000000001, name: Telefone Exemplo 128 GB, brand: Marca Exemplo, model: A15, gtin: '07891234567895', variantAttributes: { condition: novo, storage: 128 GB }, imageUrl: null, status: published, createdAt: '2026-12-05T11:00:00Z', updatedAt: '2026-12-05T11:00:00Z' } }
+    AdminProductList:
+      value: { data: [{ id: a0000000-0000-4000-8000-000000000001, categoryId: c0000000-0000-4000-8000-000000000001, name: Telefone Exemplo 128 GB, brand: Marca Exemplo, model: A15, gtin: '07891234567895', variantAttributes: { condition: novo, storage: 128 GB }, imageUrl: null, status: published, createdAt: '2026-12-05T11:00:00Z', updatedAt: '2026-12-05T11:00:00Z' }], meta: { page: 1, pageSize: 20, total: 1 } }
+    AdminSellerEnvelope:
+      value: { data: { id: b0000000-0000-4000-8000-000000000009, sourceCode: example, externalId: loja-1, name: Loja Exemplo } }
+    AdminSellerList:
+      value: { data: [{ id: b0000000-0000-4000-8000-000000000009, sourceCode: example, externalId: loja-1, name: Loja Exemplo }], meta: { page: 1, pageSize: 20, total: 1 } }
+    AdminOfferEnvelope:
+      value: { data: { id: b0000000-0000-4000-8000-000000000003, sourceCode: example, listingExternalId: ANUNCIO-1, seller: { id: b0000000-0000-4000-8000-000000000009, name: Loja Exemplo }, productId: null, mappingStatus: pending_review, reviewedBy: null, reviewedAt: null, gtin: '07891234567895', model: A15, variantAttributes: { storage: 128 GB }, suggestedProductId: a0000000-0000-4000-8000-000000000001 } }
+    AdminOfferList:
+      value: { data: [{ id: b0000000-0000-4000-8000-000000000003, sourceCode: example, listingExternalId: ANUNCIO-1, seller: { id: b0000000-0000-4000-8000-000000000009, name: Loja Exemplo }, productId: null, mappingStatus: pending_review, reviewedBy: null, reviewedAt: null, gtin: '07891234567895', model: A15, variantAttributes: { storage: 128 GB }, suggestedProductId: a0000000-0000-4000-8000-000000000001 }], meta: { page: 1, pageSize: 20, total: 1 } }
+    CategoryInput:
+      value: { name: Celulares, requiredAttributes: [storage, condition] }
+    RequiredAttributesInput:
+      value: { requiredAttributes: [storage, condition] }
+    ProductInput:
+      value: { categoryId: c0000000-0000-4000-8000-000000000001, name: Telefone Exemplo 128 GB, brand: Marca Exemplo, model: A15, gtin: '7891234567895', variantAttributes: { storage: 128 GB, condition: novo }, status: published }
+    ProductUpdate:
+      value: { status: retired }
+    SellerInput:
+      value: { sourceCode: example, externalId: loja-1, name: Loja Exemplo }
+    SellerUpdate:
+      value: { name: Loja Exemplo Centro }
+    OfferInput:
+      value: { sourceCode: example, listingExternalId: ANUNCIO-1, sellerId: b0000000-0000-4000-8000-000000000009, gtin: '7891234567895', variantAttributes: { storage: 128 GB } }
+    MappingInput:
+      value: { status: approved, productId: a0000000-0000-4000-8000-000000000001, reason: Conferido na página do anúncio }

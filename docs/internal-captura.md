@@ -33,6 +33,8 @@ Depois de confirmar os limites na BE-027, configure as propriedades abaixo para 
 
 A aplicação consulta as fontes configuradas em `pricewatch.collector.poll-interval`, com padrão de um segundo. Sem adaptador registrado, configuração e fonte ativa com hosts permitidos, o agendamento fica inativo para aquele código. O [adaptador do Mercado Livre](MERCADO_LIVRE.md#configurar-o-ambiente-de-homologação) exige habilitação explícita.
 
+Um anúncio válido sem vínculo aprovado entra uma única vez em `offers` como `pending_review`, com o GTIN, o modelo e os atributos informados pela fonte, e aguarda a [revisão administrativa](CONTRATO_API.md#manutenção-do-catálogo). Nenhum preço é gravado antes da aprovação. A execução conta esses itens em `items_pending_mapping`.
+
 Depois de corrigir uma falha de acesso, a operação libera a fonte limpando `collector_leases.suspended_at` para o `source_id` correspondente. `next_attempt_at` continua aplicando o intervalo. Consulte `collector_runs` para conferir a última execução e a categoria de falha.
 
 ## Interfaces de referência

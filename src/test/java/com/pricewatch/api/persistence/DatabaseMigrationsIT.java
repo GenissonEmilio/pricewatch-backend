@@ -63,8 +63,8 @@ class DatabaseMigrationsIT {
         var result = migrations(database).load().migrate();
 
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(7);
-        assertThat(result.targetSchemaVersion).isEqualTo("7");
+        assertThat(result.migrationsExecuted).isEqualTo(8);
+        assertThat(result.targetSchemaVersion).isEqualTo("8");
         migrations(database).load().validate();
         assertThat(tables(database)).containsExactlyInAnyOrder(
                 "users", "auth_sessions", "refresh_tokens", "categories", "brands", "products", "sources", "sellers",
@@ -105,8 +105,8 @@ class DatabaseMigrationsIT {
 
         var result = migrations(database).load().migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(6);
-        assertThat(result.targetSchemaVersion).isEqualTo("7");
+        assertThat(result.migrationsExecuted).isEqualTo(7);
+        assertThat(result.targetSchemaVersion).isEqualTo("8");
         assertThat(queryString(database, "SELECT email FROM users")).isEqualTo("ana@example.com");
         assertThat(queryString(database, "SELECT price_cents || ' ' || currency FROM price_snapshots"))
                 .isEqualTo("9990 BRL");
@@ -131,8 +131,8 @@ class DatabaseMigrationsIT {
 
         var result = migrationsWithTestData(database, "test").migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(4);
-        assertThat(result.targetSchemaVersion).isEqualTo("7");
+        assertThat(result.migrationsExecuted).isEqualTo(5);
+        assertThat(result.targetSchemaVersion).isEqualTo("8");
         assertThat(fixtureCounts(database)).isEqualTo(before);
         assertThat(queryString(database, "SELECT string_agg(id || name, ',' ORDER BY id) FROM products"))
                 .isEqualTo(productsBefore);
@@ -172,6 +172,29 @@ class DatabaseMigrationsIT {
     }
 
     @Test
+    void catalogMaintenanceMigrationKeepsOffersAndStartsWithoutEvidenceOrRequiredAttributes() throws SQLException {
+        String database = newDatabase();
+        migrations(database).target(MigrationVersion.fromVersion("7")).locations(MIGRATIONS, FIXTURES)
+                .placeholders(Map.of("environment", "test")).load().migrate();
+        Map<String, Long> before = fixtureCounts(database);
+        String offers = "SELECT string_agg(id || mapping_status || coalesce(product_id::text, '-')"
+                + " || coalesce(latest_snapshot_id::text, '-'), ',' ORDER BY id) FROM offers";
+        String offersBefore = queryString(database, offers);
+
+        var result = migrationsWithTestData(database, "test").migrate();
+
+        assertThat(result.migrationsExecuted).isEqualTo(1);
+        assertThat(fixtureCounts(database)).isEqualTo(before);
+        assertThat(queryString(database, offers)).isEqualTo(offersBefore);
+        assertThat(queryString(database, """
+                SELECT count(*) FROM offers
+                WHERE listing_gtin IS NULL AND listing_model IS NULL AND listing_attributes = '{}'
+                """)).isEqualTo(String.valueOf(before.get("offers")));
+        assertThat(queryString(database, "SELECT count(*) FROM categories WHERE required_attributes <> '{}'"))
+                .isEqualTo("0");
+    }
+
+    @Test
     void backupRestoresIntoAnEmptyDatabaseAtTheSameVersion() throws Exception {
         String original = newDatabase();
         migrationsWithTestData(original, "test").migrate();
@@ -187,7 +210,7 @@ class DatabaseMigrationsIT {
         assertThat(restore.getExitCode()).as(restore.getStderr()).isZero();
         assertThat(fixtureCounts(restored)).isEqualTo(fixtureCounts(original));
         migrations(restored).load().validate();
-        assertThat(migrations(restored).load().info().current().getVersion().getVersion()).isEqualTo("7");
+        assertThat(migrations(restored).load().info().current().getVersion().getVersion()).isEqualTo("8");
         assertThat(queryString(restored, "SELECT catalog_search_text('Câmera')")).isEqualTo("camera");
         assertThat(queryString(restored, "SELECT count(*) FROM offers WHERE latest_snapshot_id IS NOT NULL"))
                 .isEqualTo(queryString(original, "SELECT count(*) FROM offers WHERE latest_snapshot_id IS NOT NULL"));
