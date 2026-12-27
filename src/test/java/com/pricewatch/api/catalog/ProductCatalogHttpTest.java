@@ -280,7 +280,10 @@ class ProductCatalogHttpTest {
 
         JsonNode quoted = data.get(0);
         assertThat(fieldNames(quoted)).containsExactly(
-                "id", "productId", "seller", "source", "latest", "validUntil", "freshness", "eligible");
+                "id", "productId", "seller", "source", "latest", "validUntil", "freshness", "eligible",
+                "collection");
+        assertThat(quoted.path("collection").toString())
+                .isEqualTo("{\"status\":\"not_collected\",\"lastSuccessAt\":null}");
         assertThat(quoted.path("productId").asString()).isEqualTo(productA.toString());
         assertThat(quoted.path("seller").toString())
                 .isEqualTo("{\"id\":\"" + otherSeller + "\",\"name\":\"Outra loja\"}");

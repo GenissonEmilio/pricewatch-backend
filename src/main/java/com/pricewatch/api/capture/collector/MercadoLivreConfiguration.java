@@ -30,6 +30,6 @@ class MercadoLivreConfiguration {
             @Value("${pricewatch.mercado-livre.access-token-file:}") String tokenFile) {
         var listingIds = Arrays.stream(listings.split(",", -1)).map(String::strip).toList();
         return new MercadoLivreAdapter(sellerId, listingIds, Path.of(tokenFile), clock,
-                MercadoLivreAdapter.httpTransport(client));
+                ProviderHttp.transport(client));
     }
 }

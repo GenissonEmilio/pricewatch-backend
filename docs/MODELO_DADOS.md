@@ -54,7 +54,7 @@ erDiagram
 
 ## Catálogo (módulo `catalog`, B2)
 
-**categories**: `id`, `name varchar(120)`, `UNIQUE (lower(name))`, `created_at`, `updated_at`.
+**categories**: `id`, `name varchar(120)`, `UNIQUE (lower(name))`, `required_attributes text[]` (V8: atributos sem os quais uma variante nova é recusada), `created_at`, `updated_at`.
 
 **brands**: `id`, `name varchar(120)`, `normalized_name varchar(120) UNIQUE`. Marca, vendedor e provedor são entidades distintas, como exige o contrato.
 
@@ -94,6 +94,7 @@ erDiagram
 | `product_id` | `→ products null`. Fica nulo enquanto o anúncio não tem variante. |
 | `mapping_status` | `text CHECK (IN ('pending_review','approved','rejected'))`, com `CHECK (mapping_status <> 'approved' OR product_id IS NOT NULL)` |
 | `mapping_reviewed_by`, `mapping_reviewed_at` | `→ users null`, `timestamptz null` |
+| `listing_gtin`, `listing_model`, `listing_attributes` | V8: `char(14) null`, `varchar(160) null` e `jsonb` com o que a fonte informou do anúncio. Servem à revisão (`ListingEvidence`) e nunca aprovam o vínculo. |
 | `latest_snapshot_id` | `→ price_snapshots null`, `DEFERRABLE INITIALLY DEFERRED` (a oferta e a primeira captura nascem na mesma transação) |
 | `created_at`, `updated_at` | |
 
@@ -207,6 +208,7 @@ Os índices abaixo são todos os que as migrações criam, fora os que sustentam
 | `products_search_trgm_idx` | V4 | `GET /products?q=` com 3+ caracteres: GIN trigram em `catalog_search_text(name)`, só publicadas. |
 | `sellers_external_idx` | V1 | Único parcial: vendedor da fonte pelo ID externo. |
 | `offers_approved_product_idx` | V1 | Ofertas, detalhe, leitor de preço do B1 e busca por variante. |
+| `offers_pending_review_idx` | V8 | Fila de anúncios que aguardam revisão, do mais antigo ao mais novo. |
 | `offer_mapping_events_offer_idx` | V1 | Auditoria do mapeamento de uma oferta. |
 | `price_snapshots_provider_observation_idx` | V1 | Único parcial: o mesmo fato da fonte gera uma captura (BE-016). |
 | `price_snapshots_offer_order_idx` | V1 | Última observação e histórico de uma oferta (BE-016). |
@@ -265,7 +267,7 @@ As rotinas de limpeza são implementadas com a operação (BE-025 e BE-026), sem
 3. **Expandir e contrair:** adicionar a coluna como nula → preencher em lote → aplicar `NOT NULL` ou `CHECK` numa versão seguinte. Renomear é adicionar, copiar e remover em releases separadas.
 4. `CREATE INDEX CONCURRENTLY` em tabelas grandes fica numa migração própria e sem transação (`executeInTransaction=false`).
 5. Cada migração é testada contra PostgreSQL real a partir do schema anterior com dados, e não só do zero (BE-004 e BE-018).
-6. Versões atuais: `V1__conta_catalogo_capturas_alertas.sql` cria conta, catálogo, ofertas, capturas, alertas e notificações (BE-004). `V2__execucao_do_coletor.sql` cria as tabelas do coletor e liga `price_snapshots.collector_run_id` às execuções (BE-004). `V3__busca_sem_acentos.sql` cria a extensão `unaccent` para a busca do catálogo (BE-013). `V4__indices_de_busca_e_retencao.sql` cria `pg_trgm`, a função `catalog_search_text` e os índices medidos na BE-018. Os dados de teste são um callback `afterMigrate` em `src/test/resources/db/fixtures`, fora das migrações versionadas e do JAR. `DatabaseMigrationsIT` verifica banco vazio, atualização da V1 até a última versão com dados, atualização da V3 para a V4 com os dados de teste preservados e índices válidos, backup e restauração com `pg_dump`/`pg_restore`, índices documentados iguais aos criados, carga repetida sem duplicar, recusa em produção e `clean` bloqueado. Procedimento de atualização e restauração: [OPERACAO_BANCO.md](OPERACAO_BANCO.md).
+6. Versões atuais: `V1__conta_catalogo_capturas_alertas.sql` cria conta, catálogo, ofertas, capturas, alertas e notificações (BE-004). `V2__execucao_do_coletor.sql` cria as tabelas do coletor e liga `price_snapshots.collector_run_id` às execuções (BE-004). `V3__busca_sem_acentos.sql` cria a extensão `unaccent` para a busca do catálogo (BE-013). `V4__indices_de_busca_e_retencao.sql` cria `pg_trgm`, a função `catalog_search_text` e os índices medidos na BE-018. `V8__manutencao_do_catalogo.sql` acrescenta os atributos obrigatórios por categoria e a evidência do anúncio (BE-029). Os dados de teste são um callback `afterMigrate` em `src/test/resources/db/fixtures`, fora das migrações versionadas e do JAR. `DatabaseMigrationsIT` verifica banco vazio, atualização da V1 até a última versão com dados, atualização da V3 para a V4 com os dados de teste preservados e índices válidos, backup e restauração com `pg_dump`/`pg_restore`, índices documentados iguais aos criados, carga repetida sem duplicar, recusa em produção e `clean` bloqueado. Procedimento de atualização e restauração: [OPERACAO_BANCO.md](OPERACAO_BANCO.md).
 
 ## Correspondência com o código
 
@@ -275,6 +277,8 @@ As rotinas de limpeza são implementadas com a operação (BE-025 e BE-026), sem
 | GTIN com dígito verificador e 14 dígitos | `catalog/Gtin` | `GtinTest` |
 | Chave do anúncio e vendedor tardio | `catalog/ListingKey` | `ListingKeyTest` |
 | Moeda, URL HTTPS, frete, centavos e datas da observação | `catalog/Observation` | `ObservationTest` |
+| Evidência do anúncio e divergência com a variante | `catalog/ListingEvidence` (BE-029) | `ListingEvidenceTest` |
+| Manutenção administrativa e revisão de vínculos | `catalog/CatalogAdminService` (BE-029) | `CatalogAdminHttpTest` |
 | Frescor e elegibilidade | `catalog/OfferEligibility` | `OfferEligibilityTest` |
 | Ordem das capturas e desempate pelo `uuid` | `catalog/ObservationRank` | `ObservationRankTest` |
 | Mapeamento JPA de `categories` | `catalog/Category`, `catalog/CategoryRepository` (BE-006) | `TransactionBoundariesTest` |

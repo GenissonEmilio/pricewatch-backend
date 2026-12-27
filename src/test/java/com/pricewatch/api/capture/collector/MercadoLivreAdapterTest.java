@@ -3,7 +3,7 @@ package com.pricewatch.api.capture.collector;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.pricewatch.api.capture.collector.MercadoLivreAdapter.Response;
+import com.pricewatch.api.capture.collector.ProviderHttp.Response;
 import com.pricewatch.api.capture.collector.PriceSourceAdapter.FetchRequest;
 import com.pricewatch.api.capture.collector.PriceSourceAdapter.Item;
 import com.pricewatch.api.capture.collector.PriceSourceAdapter.Result;
@@ -196,7 +196,7 @@ class MercadoLivreAdapterTest {
                 new Response(status, Optional.ofNullable(retryAfter), new byte[0]));
     }
 
-    private static MercadoLivreAdapter adapter(Path token, List<String> ids, MercadoLivreAdapter.Transport transport) {
+    private static MercadoLivreAdapter adapter(Path token, List<String> ids, ProviderHttp.Transport transport) {
         return new MercadoLivreAdapter("42", ids, token, CLOCK, transport);
     }
 

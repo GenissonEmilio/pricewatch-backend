@@ -1,5 +1,7 @@
 # Avaliação do Mercado Livre como fonte
 
+A fonte real em uso é o [Open Prices](OPEN_PRICES.md). Este adaptador continua desligado até existir um aplicativo autorizado.
+
 Em 17 de dezembro de 2026, uma consulta ao endpoint oficial de anúncio sem token retornou HTTP 403. O DevCenter descreve as APIs como integrações para vendedores gerenciarem os próprios dados. Novos aplicativos passam por análise antes de obter tokens. O PriceWatch precisa de autorização para o escopo exato de exibição, comparação e retenção de preços. [Criação de aplicativo](https://developers.mercadolivre.com.br/crie-uma-aplicacao-no-mercado-livre) · [Termos do programa](https://developers.mercadolivre.com.br/pt_br/termos-e-condicoes)
 
 ## Prova de acesso
@@ -20,7 +22,7 @@ Um HTTP 401 exige revisar a validade do token. HTTP 403 exige revisar a aprovaç
 
 Registre a autorização do escopo, a consulta bem-sucedida, os limites de frequência e as condições de retenção. Comece por anúncios aprovados e vinculados a variantes e vendedores no catálogo. Use o preço corrente do canal confirmado, preserve BRL e registre frete como desconhecido até haver cotação aplicável. A associação e a validade da observação seguem o [contrato do coletor](internal-captura.md).
 
-A prova de leitura cobre o vínculo entre o vendedor e o anúncio consultado. Registre as condições de uso na [BE-027](https://github.com/GenissonEmilio/pricewatch-backend/issues/24) e a captura automática com a API real na [BE-028](https://github.com/GenissonEmilio/pricewatch-backend/issues/26) e na [BE-030](https://github.com/GenissonEmilio/pricewatch-backend/issues/27).
+A prova de leitura cobre o vínculo entre o vendedor e o anúncio consultado. Registre neste documento as condições de uso e a captura automática com a API real.
 
 ### Configurar o ambiente de homologação
 

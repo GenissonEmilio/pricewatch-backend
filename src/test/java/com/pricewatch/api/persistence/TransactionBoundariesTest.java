@@ -49,7 +49,7 @@ class TransactionBoundariesTest {
     @Test
     void startupAppliedTheMigrationsAndValidatedTheMapping() {
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history WHERE success",
-                Integer.class)).isEqualTo(7);
+                Integer.class)).isEqualTo(8);
         assertThat(dataSources).hasSize(1).first().isInstanceOf(HikariDataSource.class);
         assertThat(((HikariDataSource) dataSources.getFirst()).getPoolName()).isEqualTo("pricewatch");
     }

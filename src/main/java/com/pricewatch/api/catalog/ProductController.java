@@ -82,13 +82,18 @@ public class ProductController {
 
     /** Schema Offer: vendedor e fonte separados, última observação, validade e selo de elegível. */
     public record OfferResponse(UUID id, UUID productId, ProductOffer.Seller seller, ProductOffer.Source source,
-                                ObservationResponse latest, Instant validUntil, String freshness, boolean eligible) {
+                                ObservationResponse latest, Instant validUntil, String freshness, boolean eligible,
+                                CollectionResponse collection) {
         static OfferResponse from(ProductOffer offer) {
             return new OfferResponse(offer.id(), offer.productId(), offer.seller(), offer.source(),
                     ObservationResponse.from(offer.latest()), offer.validUntil(), lower(offer.freshness()),
-                    offer.eligible());
+                    offer.eligible(), new CollectionResponse(lower(offer.collection().status()),
+                            offer.collection().lastSuccessAt().orElse(null)));
         }
     }
+
+    /** Situação da coleta da fonte: ok, failed, suspended ou not_collected (só captura administrativa). */
+    public record CollectionResponse(String status, Instant lastSuccessAt) {}
 
     /** Schema Snapshot: um ponto do histórico com a loja e a fonte registradas na captura. */
     public record SnapshotResponse(UUID id, UUID offerId, ProductOffer.Seller seller, ProductOffer.Source source,
