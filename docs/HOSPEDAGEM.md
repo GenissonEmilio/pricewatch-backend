@@ -19,6 +19,7 @@ Crie um Web Service Docker na região Virginia, com instância Free e verificaç
 | `DATABASE_USERNAME` | usuário do session pooler, no formato `postgres.<projeto>` |
 | `DATABASE_PASSWORD` | senha do banco (secreta) |
 | `DATABASE_POOL_SIZE` | `5` |
+| `SPRING_DATASOURCE_HIKARI_INITIALIZATIONFAILTIMEOUT` | `60000`, para repetir a primeira conexão ao subir |
 | `JWT_SIGNING_KEY` | saída de `openssl rand -base64 32`, exclusiva deste ambiente (secreta) |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | `native`, para o limite de login usar o endereço do cliente |
 | `PRICEWATCH_COLLECTOR_POLL_INTERVAL` | `PT30S` |
@@ -37,4 +38,5 @@ O código `catalogo-demo` tem hífen e não cabe no nome de uma variável de amb
 
 - O Render hiberna a API após 15 minutos sem chamadas. Coleta e push param nesse período e voltam na próxima chamada. [Plano gratuito do Render](https://render.com/docs/free)
 - Em um ensaio local com 512 MB e 0,1 CPU, a API levou cerca de 100 segundos para subir, usou de 256 a 300 MB e respondeu ao login em cerca de 1,3 segundo.
+- Com 0,1 CPU, a primeira negociação TLS do Java demora alguns segundos e o pooler pode encerrá-la (`Remote host terminated the handshake`). As tentativas seguintes são mais rápidas, por isso a API insiste por até 60 segundos.
 - O Supabase pausa o projeto após uma semana com pouca atividade. Reative-o pelo painel antes da demonstração. [Pausa de projetos](https://supabase.com/kb/faqs/platform/free-project-pausing)
