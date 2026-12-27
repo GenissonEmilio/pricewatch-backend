@@ -20,7 +20,8 @@ Crie um Web Service Docker na região Virginia, com instância Free e verificaç
 | `DATABASE_PASSWORD` | senha do banco (secreta) |
 | `DATABASE_POOL_SIZE` | `5` |
 | `SPRING_DATASOURCE_HIKARI_INITIALIZATIONFAILTIMEOUT` | `60000`, para repetir a primeira conexão ao subir |
-| `JWT_SIGNING_KEY` | saída de `openssl rand -base64 32`, exclusiva deste ambiente (secreta) |
+| `JWT_PARTE_A` e `JWT_PARTE_B` | um valor do botão **Generate** do Render para cada (secretas) |
+| `JWT_SIGNING_KEY` | `${JWT_PARTE_A}${JWT_PARTE_B}`, porque um só valor gerado pelo Render é menor que os 32 bytes exigidos |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | `native`, para o limite de login usar o endereço do cliente |
 | `PRICEWATCH_COLLECTOR_POLL_INTERVAL` | `PT30S` |
 | `PRICEWATCH_CATALOGO_DEMO_ENABLED` | `true` |
