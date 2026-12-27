@@ -230,8 +230,8 @@ class ProviderCollectionHttpIT {
 
     private void collect(String... listings) throws IOException {
         Path token = Files.writeString(temp.resolve("token"), "TEST-credential");
-        var real = MercadoLivreAdapter.httpTransport(http);
-        MercadoLivreAdapter.Transport local = (request, deadline) -> {
+        var real = ProviderHttp.transport(http);
+        ProviderHttp.Transport local = (request, deadline) -> {
             URI target = request.uri();
             assertThat(target.getHost()).isEqualTo("api.mercadolibre.com");
             String address = "http://127.0.0.1:" + provider.getAddress().getPort() + target.getRawPath()

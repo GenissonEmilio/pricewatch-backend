@@ -25,7 +25,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "APP_ENV=test", "DATABASE_URL=jdbc:postgresql://localhost:5432/pricewatch_test",
-        "server.address=127.0.0.1", "spring.config.import="
+        "server.address=127.0.0.1", "spring.config.import=",
+        // Contexto próprio: os cadastros daqui não consomem o limite de tentativas dos outros testes HTTP.
+        "spring.application.name=pricewatch-catalogo-admin"
 })
 class CatalogAdminHttpTest {
     private static final String GTIN = "7891234567895";

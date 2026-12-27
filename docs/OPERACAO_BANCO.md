@@ -1,6 +1,6 @@
 # Operação do banco: atualização, backup e restauração
 
-Vale para PostgreSQL 17 com as migrações Flyway de `src/main/resources/db/migration`. Os comandos usam as mesmas variáveis do [README](../README.md#banco-de-dados-local). Senhas vêm do ambiente ou do `.env`, nunca da linha de comando versionada. O passo a passo foi verificado em `DatabaseMigrationsIT` (BE-018). A validação da primeira versão operável é a BE-026.
+Vale para PostgreSQL 17 com as migrações Flyway de `src/main/resources/db/migration`. Os comandos usam as mesmas variáveis do [README](../README.md#banco-de-dados-local). Senhas vêm do ambiente ou do `.env`, nunca da linha de comando versionada. O passo a passo foi verificado em `DatabaseMigrationsIT` (BE-018). O roteiro [`open_prices_smoke.py`](OPEN_PRICES.md#homologar-com-preços-reais) repete a atualização, a coleta real, o backup e a restauração em um banco descartável (BE-026).
 
 ## Regras
 

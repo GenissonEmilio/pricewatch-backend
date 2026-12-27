@@ -85,7 +85,7 @@ export FLYWAY_PASSWORD="$POSTGRES_PASSWORD"
 
 ## Trabalho paralelo
 
-Para rodar a coleta, o histórico e os alertas com uma fonte HTTPS de produtos fictícios, veja a [demonstração acadêmica](docs/CATALOGO_DEMO.md).
+Para rodar a coleta, o histórico e os alertas com uma fonte HTTPS de produtos fictícios, veja a [demonstração acadêmica](docs/CATALOGO_DEMO.md). Para preços reais, veja o [Open Prices](docs/OPEN_PRICES.md).
 
 Frontend e backend usam o contrato sem bloqueios entre repositórios. O app é testado com mocks HTTP explícitos; a API é testada por HTTP sem exigir telas prontas. Dependências internas de banco e catálogo continuam válidas. Veja [as regras](docs/DESENVOLVIMENTO_PARALELO.md) e [a homologação conjunta da versão](docs/VALIDACAO_RELEASE.md).
 

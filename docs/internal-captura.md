@@ -2,7 +2,7 @@
 
 ## Acesso à fonte e execução periódica
 
-A seleção da fonte, as permissões de uso e os valores de frequência, validade e limites dependem da consulta real da [BE-027](https://github.com/GenissonEmilio/pricewatch-backend/issues/24). B2 registra o provedor escolhido, modo de autenticação, evidência sanitizada de acesso, paginação, limites, confiabilidade das datas, domínios autorizados e cobertura de identificação de variante e vendedor. As credenciais ficam na configuração do servidor. O coletor permanece desabilitado enquanto fonte e limites de produção não estiverem configurados.
+A fonte real escolhida na [BE-027](https://github.com/GenissonEmilio/pricewatch-backend/issues/24) é o [Open Prices](OPEN_PRICES.md), com o acesso, os limites e a cobertura registrados. Para cada nova fonte, B2 registra o provedor escolhido, modo de autenticação, evidência sanitizada de acesso, paginação, limites, confiabilidade das datas, domínios autorizados e cobertura de identificação de variante e vendedor. As credenciais ficam na configuração do servidor. O coletor permanece desabilitado enquanto fonte e limites de produção não estiverem configurados.
 
 B1 executa a rotina da BE-030 em intervalos configurados por fonte, com um lease persistido por fonte, renovação e identificador crescente de posse. Escritas de checkpoint e capturas de um processo cujo lease expirou são rejeitadas mesmo que o processo volte a responder. Cada execução limita páginas, itens e tempo. A chamada do provedor fica fora de transações de captura, recebe timeout e respeita limitação de taxa, inclusive o período informado pelo provedor.
 
@@ -14,13 +14,13 @@ Para retomada após falha, a execução registra a página normalizada com ID es
 
 `PriceCaptureService` grava a observação e atualiza a oferta em uma transação. Quando a observação se torna a atual, chama `AlertEvaluationService.evaluate(productId, triggerSnapshotId, evaluatedAt)`. O avaliador consulta o menor preço elegível pelo mesmo leitor usado pelo catálogo, no contexto da transação, e registra estado e notificação juntos.
 
-O agendador recebe um `PriceSourceAdapter` para a fonte habilitada, coordena a execução pelo lease persistente e retoma páginas pendentes. A homologação de um adaptador de produção depende da BE-027 e da BE-028.
+O agendador recebe um `PriceSourceAdapter` para a fonte habilitada, coordena a execução pelo lease persistente e retoma páginas pendentes. O adaptador do Open Prices foi [homologado com preços reais](OPEN_PRICES.md#homologar-com-preços-reais). O do Mercado Livre aguarda um aplicativo autorizado.
 
 ## Ativação de uma fonte autorizada
 
 Registre um bean `PriceSourceAdapter` com o código da fonte e cadastre a mesma fonte em `sources`, com `enabled`, `validity_seconds` e `allowed_hosts`. O adaptador aplica os hosts permitidos e o timeout a toda chamada, inclusive redirecionamentos. Credenciais e conteúdo bruto da resposta permanecem no adaptador. Os cursores são opacos e precisam ser seguros para persistência.
 
-Depois de confirmar os limites na BE-027, configure as propriedades abaixo para cada código em `pricewatch.collector.sources.<codigo>`. Os intervalos aceitam durações no formato ISO 8601.
+Depois de confirmar os limites da fonte, configure as propriedades abaixo para cada código em `pricewatch.collector.sources.<codigo>`. Os intervalos aceitam durações no formato ISO 8601.
 
 | Propriedade | Finalidade |
 | --- | --- |
@@ -31,7 +31,7 @@ Depois de confirmar os limites na BE-027, configure as propriedades abaixo para 
 | `retry-base-delay`, `retry-max-delay` | Faixa local do backoff. Um `Retry-After` pode exigir atraso superior ao teto local. |
 | `max-pages`, `max-items`, `max-attempts` | Limites de páginas e itens por execução e de tentativas por página. |
 
-A aplicação consulta as fontes configuradas em `pricewatch.collector.poll-interval`, com padrão de um segundo. Sem adaptador registrado, configuração e fonte ativa com hosts permitidos, o agendamento fica inativo para aquele código. O [adaptador do Mercado Livre](MERCADO_LIVRE.md#configurar-o-ambiente-de-homologação) exige habilitação explícita.
+A aplicação consulta as fontes configuradas em `pricewatch.collector.poll-interval`, com padrão de um segundo. Sem adaptador registrado, configuração e fonte ativa com hosts permitidos, o agendamento fica inativo para aquele código. Os adaptadores do [Open Prices](OPEN_PRICES.md#ligar-a-fonte) e do [Mercado Livre](MERCADO_LIVRE.md#configurar-o-ambiente-de-homologação) exigem habilitação explícita.
 
 Um anúncio válido sem vínculo aprovado entra uma única vez em `offers` como `pending_review`, com o GTIN, o modelo e os atributos informados pela fonte, e aguarda a [revisão administrativa](CONTRATO_API.md#manutenção-do-catálogo). Nenhum preço é gravado antes da aprovação. A execução conta esses itens em `items_pending_mapping`.
 

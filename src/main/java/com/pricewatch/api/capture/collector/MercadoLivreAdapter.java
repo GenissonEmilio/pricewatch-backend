@@ -4,18 +4,13 @@ import com.pricewatch.api.catalog.Observation;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -23,9 +18,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
@@ -36,7 +28,6 @@ import tools.jackson.databind.json.JsonMapper;
 final class MercadoLivreAdapter implements PriceSourceAdapter {
     private static final String API_HOST = "api.mercadolibre.com";
     private static final String LISTING_HOST = "produto.mercadolivre.com.br";
-    private static final int MAX_RESPONSE_BYTES = 1024 * 1024;
     private static final int MAX_TOKEN_BYTES = 4096;
     private static final BigDecimal MAX_PRICE = new BigDecimal("21474836.47");
     private static final Pattern ITEM_ID = Pattern.compile("MLB[1-9][0-9]{0,19}");
@@ -53,10 +44,10 @@ final class MercadoLivreAdapter implements PriceSourceAdapter {
     private final List<String> listingIds;
     private final Path tokenFile;
     private final Clock clock;
-    private final Transport transport;
+    private final ProviderHttp.Transport transport;
     private final String cursorPrefix;
 
-    MercadoLivreAdapter(String sellerId, List<String> listingIds, Path tokenFile, Clock clock, Transport transport) {
+    MercadoLivreAdapter(String sellerId, List<String> listingIds, Path tokenFile, Clock clock, ProviderHttp.Transport transport) {
         if (!SELLER_ID.matcher(sellerId).matches() || listingIds.isEmpty() || listingIds.size() > 1000
                 || listingIds.stream().anyMatch(id -> !ITEM_ID.matcher(id).matches())
                 || new HashSet<>(listingIds).size() != listingIds.size() || !tokenFile.isAbsolute()) {
@@ -161,7 +152,7 @@ final class MercadoLivreAdapter implements PriceSourceAdapter {
                 .header("Accept", "application/json")
                 .header("Authorization", "Bearer " + token)
                 .GET().build();
-        Response response;
+        ProviderHttp.Response response;
         try {
             response = transport.send(request, deadline);
         } catch (LimitedBodySubscriber.LimitExceeded failure) {
@@ -174,7 +165,8 @@ final class MercadoLivreAdapter implements PriceSourceAdapter {
             throw new FetchFailure(new Result.AccessDenied());
         }
         if (status == 429) {
-            throw new FetchFailure(new Result.RateLimited(response.retryAfter().flatMap(this::retryAfter)));
+            throw new FetchFailure(new Result.RateLimited(response.retryAfter()
+                    .flatMap(value -> ProviderHttp.retryAfter(value, clock.instant()))));
         }
         if (status == 408 || status >= 500) {
             throw new FetchFailure(new Result.Unavailable(true));
@@ -196,19 +188,6 @@ final class MercadoLivreAdapter implements PriceSourceAdapter {
             return node;
         } catch (JacksonException failure) {
             throw new FetchFailure(new Result.InvalidResponse());
-        }
-    }
-
-    private Optional<Duration> retryAfter(String value) {
-        if (value.matches("[0-9]{1,9}")) {
-            return Optional.of(Duration.ofSeconds(Long.parseLong(value)));
-        }
-        try {
-            Duration delay = Duration.between(clock.instant(),
-                    ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant());
-            return Optional.of(delay.isNegative() ? Duration.ZERO : delay);
-        } catch (DateTimeParseException failure) {
-            return Optional.empty();
         }
     }
 
@@ -294,35 +273,6 @@ final class MercadoLivreAdapter implements PriceSourceAdapter {
             throw new InvalidItem();
         }
     }
-
-    static Transport httpTransport(HttpClient client) {
-        return (request, deadline) -> {
-            var future = client.sendAsync(request, info -> info.statusCode() == 200
-                    ? new LimitedBodySubscriber(MAX_RESPONSE_BYTES) : HttpResponse.BodySubscribers.replacing(new byte[0]));
-            try {
-                var response = future.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
-                return new Response(response.statusCode(), response.headers().firstValue("Retry-After"), response.body());
-            } catch (TimeoutException failure) {
-                future.cancel(true);
-                throw new IOException("Tempo limite de leitura do Mercado Livre.");
-            } catch (InterruptedException interrupted) {
-                future.cancel(true);
-                throw interrupted;
-            } catch (ExecutionException failure) {
-                if (failure.getCause() instanceof LimitedBodySubscriber.LimitExceeded limitExceeded) {
-                    throw limitExceeded;
-                }
-                throw new IOException("Falha de transporte do Mercado Livre.");
-            }
-        };
-    }
-
-    @FunctionalInterface
-    interface Transport {
-        Response send(HttpRequest request, long deadline) throws IOException, InterruptedException;
-    }
-
-    record Response(int status, Optional<String> retryAfter, byte[] body) {}
 
     private static final class InvalidItem extends Exception {}
 
