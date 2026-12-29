@@ -1,5 +1,7 @@
 # PriceWatch API
 
+> **Projeto Integrador 2026/02 (IFS):** toda a documentação da entrega, os scripts SQL e as instruções de instalação estão em [`entrega/`](entrega/README.md).
+
 Backend em **Java 21 e Spring Boot 4.2.0**, consumido pelo app React Native. O Maven Wrapper fixa o Maven 3.10.2; o parent do Spring Boot fixa as versões das dependências e plugins gerenciados. Não é necessário instalar Maven globalmente.
 
 ## Executar
