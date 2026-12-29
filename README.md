@@ -110,6 +110,7 @@ Organizar novos módulos por domínio (`auth`, `catalog`, `alerts`, `notificatio
 - [Modelo de dados](docs/MODELO_DADOS.md): entidades, relações, índices, retenção e evolução do schema.
 - [Persistência e transações](docs/PERSISTENCIA.md): JPA, repositories, pool único e regras de `@Transactional`.
 - [Operação do banco](docs/OPERACAO_BANCO.md): atualizar, fazer backup e restaurar o PostgreSQL sem perder dados.
+- [Hospedagem da demonstração](docs/HOSPEDAGEM.md): publicar o banco no Supabase e a API no Render.
 - [Testes do catálogo](docs/TESTES_CATALOGO.md): regras de busca, ofertas e histórico e os testes que as verificam.
 - [Contrato HTTP](docs/CONTRATO_API.md) e [OpenAPI](docs/openapi.yaml) descrevem as rotas e os formatos de resposta.
 - [Credenciais de conta](docs/CREDENCIAIS.md) e [regras de alerta](docs/REGRAS_ALERTAS.md) descrevem as decisões de cada módulo.
